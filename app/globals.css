@@ -1,0 +1,969 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Alex+Brush&family=Allura&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Great+Vibes&family=Lato:ital,wght@0,300;0,400;0,700;1,300&family=Marcellus&family=Montserrat:wght@200;300;400;500;600&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Prata&family=Raleway:wght@300;400;500;600&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+/* ─────────────────────────────────────────────
+   Comprehensive Dark Mode Baseline System
+   ───────────────────────────────────────────── */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #0c0d0e !important;
+  color: #f3f4f6;
+}
+
+/* Surfaces: Map, Dashboard, Cards, and Containers */
+html.dark [class*="bg-white"]:not([class*="dark:bg-"]),
+html.dark [class*="bg-white/"]:not([class*="dark:bg-"]),
+.dark .bg-white {
+  background-color: #14171d !important;
+}
+
+/* Gradients in dark mode */
+html.dark [class*="from-white"] {
+  --tw-gradient-from: #14171d var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(20 23 29 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark [class*="via-white"] {
+  --tw-gradient-to: rgb(20 23 29 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #14171d var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+
+html.dark [class*="to-white"] {
+  --tw-gradient-to: #14171d var(--tw-gradient-to-position) !important;
+}
+
+html.dark [class*="bg-gray-50"]:not([class*="dark:bg-"]) {
+  background-color: #181c24 !important;
+}
+
+html.dark [class*="bg-gray-100"]:not([class*="dark:bg-"]) {
+  background-color: #1e232d !important;
+}
+
+html.dark [class*="bg-slate-50"]:not([class*="dark:bg-"]),
+html.dark [class*="bg-slate-100"]:not([class*="dark:bg-"]) {
+  background-color: #181c24 !important;
+}
+
+html.dark [class*="bg-[#fafbfc]"]:not([class*="dark:bg-"]),
+html.dark [class*="bg-[#f8f9fa]"]:not([class*="dark:bg-"]),
+html.dark [class*="bg-[#f8fafc]"]:not([class*="dark:bg-"]) {
+  background-color: #0c0d0e !important;
+}
+
+/* Text in dark mode */
+html.dark [class*="text-[#141414]"]:not([class*="dark:text-"]) {
+  color: #f8fafc !important;
+}
+
+html.dark [class*="text-gray-900"]:not([class*="dark:text-"]) {
+  color: #f8fafc !important;
+}
+
+html.dark [class*="text-gray-800"]:not([class*="dark:text-"]) {
+  color: #e2e8f0 !important;
+}
+
+html.dark [class*="text-gray-700"]:not([class*="dark:text-"]) {
+  color: #cbd5e1 !important;
+}
+
+html.dark [class*="text-gray-600"]:not([class*="dark:text-"]) {
+  color: #94a3b8 !important;
+}
+
+html.dark [class*="text-gray-500"]:not([class*="dark:text-"]) {
+  color: #7b8b9f !important;
+}
+
+html.dark [class*="text-gray-400"]:not([class*="dark:text-"]) {
+  color: #64748b !important;
+}
+
+/* Borders in dark mode */
+html.dark [class*="border-gray-100"]:not([class*="dark:border-"]),
+html.dark [class*="border-gray-200"]:not([class*="dark:border-"]) {
+  border-color: #262c37 !important;
+}
+
+/* Hover states */
+html.dark [class*="hover:bg-gray-50"]:hover:not([class*="dark:hover:bg-"]),
+html.dark [class*="hover:bg-gray-100"]:hover:not([class*="dark:hover:bg-"]) {
+  background-color: #232935 !important;
+}
+
+html.dark [class*="hover:text-[#141414]"]:hover:not([class*="dark:hover:text-"]),
+html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) {
+  color: #ffffff !important;
+}
+
+/* Form inputs & controls in dark */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select,
+.dark textarea {
+  background-color: #101318 !important;
+  border-color: #262c37 !important;
+  color: #f8fafc !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #55657a !important;
+}
+
+/* Modals & Dialogs */
+.dark [role="dialog"],
+.dark .modal-content {
+  background-color: #14171d !important;
+  border-color: #262c37 !important;
+  color: #f8fafc !important;
+}
+
+/* Leaflet map dark popups */
+.dark .leaflet-popup-content-wrapper {
+  background: #14171d !important;
+  color: #f8fafc !important;
+  border: 1px solid #262c37 !important;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+}
+
+.dark .leaflet-popup-tip {
+  background: #14171d !important;
+}
+
+/* ─────────────────────────────────────────────
+   Modal / Dialog animation keyframes
+   ───────────────────────────────────────────── */
+
+/* Overlay: simple fade */
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes overlay-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* Content: scale + fade + slide up — smooth spring feel
+   NOTE: must include translate(-50%,-50%) in every keyframe so it
+   doesn't conflict with the Tailwind translate utilities. */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(0.95);
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Global custom scrollbar — Primary Color Ultra-Premium Minimalist Scrollbars
+   (Thumb: Primary color #111827, 0 buttons, 0 top/bottom arrows, seamless transparent track)
+   ───────────────────────────────────────────── */
+
+/* Firefox: Thin primary-colored scrollbar on transparent track */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary, #17AA5C) transparent;
+}
+
+html.dark *,
+.dark * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary, #17AA5C) transparent;
+}
+
+/* WebKit / Chromium / Edge / Safari */
+::-webkit-scrollbar,
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+}
+
+/* REMOVE top and bottom of scrollbar (zero buttons, zero arrows, zero steppers) */
+::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button,
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Transparent floating track with 0 margin/padding top and bottom */
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
+*::-webkit-scrollbar-track-piece,
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: transparent !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Primary color scrollbar thumb across entire site */
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background-color: var(--primary, #17AA5C) !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.85;
+}
+
+::-webkit-scrollbar-thumb:active,
+*::-webkit-scrollbar-thumb:active,
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.95;
+}
+
+/* Dark mode scrollbar thumb */
+html.dark ::-webkit-scrollbar-thumb,
+.dark ::-webkit-scrollbar-thumb,
+html.dark *::-webkit-scrollbar-thumb,
+.dark *::-webkit-scrollbar-thumb {
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.9;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover,
+.dark ::-webkit-scrollbar-thumb:hover,
+html.dark *::-webkit-scrollbar-thumb:hover,
+.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 1;
+}
+
+html.dark ::-webkit-scrollbar-thumb:active,
+.dark ::-webkit-scrollbar-thumb:active,
+html.dark *::-webkit-scrollbar-thumb:active,
+.dark *::-webkit-scrollbar-thumb:active {
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 1;
+}
+
+/* Transparent corners */
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner,
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+/* Modal slim scrollbar */
+.modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #111827 transparent;
+}
+.modal-scroll::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+.modal-scroll::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.modal-scroll::-webkit-scrollbar-track {
+  background: transparent !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.modal-scroll::-webkit-scrollbar-thumb {
+  background-color: #111827 !important;
+  border-radius: 9999px !important;
+}
+.modal-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #1f2937 !important;
+}
+html.dark .modal-scroll,
+.dark .modal-scroll {
+  scrollbar-color: #4b5563 transparent;
+}
+html.dark .modal-scroll::-webkit-scrollbar-thumb,
+.dark .modal-scroll::-webkit-scrollbar-thumb {
+  background-color: #4b5563 !important;
+  border-radius: 9999px !important;
+}
+html.dark .modal-scroll::-webkit-scrollbar-thumb:hover,
+.dark .modal-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280 !important;
+}
+
+/* Visible horizontal scrollbar (mobile carousels, tables, kanban) with NO arrows */
+.visible-horizontal-scrollbar {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #111827 rgba(0, 0, 0, 0.04);
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar {
+  height: 5px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.04) !important;
+  border-radius: 9999px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #111827 !important;
+  border-radius: 9999px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #1f2937 !important;
+}
+html.dark .visible-horizontal-scrollbar,
+.dark .visible-horizontal-scrollbar {
+  scrollbar-color: #4b5563 rgba(255, 255, 255, 0.04);
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-track,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #4b5563 !important;
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280 !important;
+}
+
+/* Utility to completely hide scrollbar when requested */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Mobile sheet: slide up from bottom */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+/* Utility classes used by dialog.tsx */
+.modal-overlay {
+  animation: overlay-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.modal-overlay[data-state="closed"] {
+  animation: overlay-out 150ms ease-in forwards;
+}
+
+.modal-content {
+  animation: modal-in 240ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+.modal-content[data-state="closed"] {
+  animation: modal-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* ─────────────────────────────────────────────
+   Dropdown / Select content animation
+   ───────────────────────────────────────────── */
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes dropdown-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+}
+
+.dropdown-content {
+  transform-origin: top center;
+  animation: dropdown-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dropdown-content[data-state="closed"] {
+  animation: dropdown-out 120ms ease-in forwards;
+}
+
+/* ─────────────────────────────────────────────
+   Button micro-interactions
+   ───────────────────────────────────────────── */
+@keyframes btn-press {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.btn-press:active {
+  animation: btn-press 120ms ease-out;
+}
+
+:root {
+  --background: #fafbfc;
+  --foreground: #141414;
+  --card: #ffffff;
+  --card-foreground: #141414;
+  --primary: #17AA5C;
+  --primary-foreground: #ffffff;
+  --secondary: #111827;
+  --secondary-foreground: #ffffff;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --border: #f1f3f5;
+  --ring: #17AA5C;
+}
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --default-font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-black-muted: #1a1a1a;
+  --color-black-soft: #111111;
+  --color-white-soft: #fafbfc;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html,
+body,
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.012em;
+}
+
+/* Canva-style Editable Text Hover & Focus Styling */
+.canva-editable {
+  outline: none;
+  cursor: text;
+  transition: all 0.15s ease-in-out;
+  border-radius: 4px;
+  position: relative;
+}
+
+/* ─────────────────────────────────────────────
+   Premium Minimal Animation System
+   High-end, silky-smooth micro-interactions, spring curves, and view transitions
+   ───────────────────────────────────────────── */
+
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+/* Page View Entry (Silky Smooth Fade & Lift) */
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Staggered Card & Section Fade-Up */
+@keyframes card-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: card-fade-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.delay-50 { animation-delay: 50ms; }
+.delay-75 { animation-delay: 75ms; }
+.delay-100 { animation-delay: 100ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-250 { animation-delay: 250ms; }
+
+/* Fade in scale (modals, popovers, dropdowns) */
+@keyframes fade-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-scale {
+  animation: fade-scale-in 180ms var(--ease-spring) both;
+}
+
+/* Subtle staggered item fade-in */
+@keyframes item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-1 { animation: item-enter 220ms var(--ease-spring) 0ms both; }
+.stagger-2 { animation: item-enter 220ms var(--ease-spring) 40ms both; }
+.stagger-3 { animation: item-enter 220ms var(--ease-spring) 80ms both; }
+.stagger-4 { animation: item-enter 220ms var(--ease-spring) 120ms both; }
+.stagger-5 { animation: item-enter 220ms var(--ease-spring) 160ms both; }
+.stagger-6 { animation: item-enter 220ms var(--ease-spring) 200ms both; }
+
+/* Micro-interactions: Buttons & Interactive Elements */
+button,
+a,
+[role="button"],
+.btn-interactive {
+  transition: transform 160ms var(--ease-spring), opacity 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+button:active:not(:disabled),
+a:active:not(:disabled),
+[role="button"]:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Primary Button Subtle Lift & Glow on Hover */
+button.bg-\[\#111827\]:hover,
+a.bg-\[\#111827\]:hover,
+[role="button"].bg-\[\#111827\]:hover,
+.btn-primary:hover,
+.bg-primary:hover {
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.12);
+}
+
+/* Interactive Card & Tile Elevation */
+.card-hover,
+[data-card-interactive="true"] {
+  transition: transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-spring), border-color 220ms ease;
+}
+
+.card-hover:hover,
+[data-card-interactive="true"]:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+}
+
+/* Subtle breathing pulse for live statuses */
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2.5s ease-in-out infinite;
+}
+
+/* Shimmer Loading Sweep */
+@keyframes shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(240, 242, 245, 0.6) 0%,
+    rgba(255, 255, 255, 0.9) 50%,
+    rgba(240, 242, 245, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s infinite linear;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(26, 30, 38, 0.6) 0%,
+    rgba(38, 44, 55, 0.9) 50%,
+    rgba(26, 30, 38, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s infinite linear;
+}
+
+/* Badge entry pop */
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: badge-pop 180ms var(--ease-spring) both;
+}
+
+/* Respect User Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Global Dynamic Primary Accent Rules
+   Binds all primary buttons, badges, tabs, and interactive controls to var(--primary)
+   ───────────────────────────────────────────── */
+button.bg-\[\#111827\],
+a.bg-\[\#111827\],
+[role="button"].bg-\[\#111827\],
+.btn-primary,
+.bg-primary,
+[data-accent="primary"] {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground, #ffffff) !important;
+}
+
+button.bg-\[\#111827\]:hover,
+a.bg-\[\#111827\]:hover,
+[role="button"].bg-\[\#111827\]:hover,
+.btn-primary:hover,
+.bg-primary:hover {
+  background-color: var(--primary) !important;
+  opacity: 0.9 !important;
+}
+
+/* Active tabs & pills with #111827 */
+[data-state="active"].data-\[state\=active\]\:bg-\[\#111827\],
+[data-state="active"].dark\:data-\[state\=active\]\:bg-white {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+/* Nav links with #111827 */
+nav a.bg-\[\#111827\],
+aside a.bg-\[\#111827\],
+nav a.dark\:bg-white.bg-\[\#111827\] {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.canva-editable:hover {
+  background-color: rgba(17, 24, 39, 0.05);
+  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.3);
+}
+
+.canva-editable:focus {
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 2px #111827, 0 4px 12px rgba(0, 0, 0, 0.1);
+  color: #111827 !important;
+  z-index: 20;
+}
+
+/* Screen mode: keep print portal off-screen but in DOM so fonts & images pre-render & decode */
+#print-root,
+#invoice-print-root {
+  position: fixed;
+  top: 0;
+  left: -99999px;
+  width: 210mm;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -9999;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@page :left {
+  margin: 0;
+}
+
+@page :right {
+  margin: 0;
+}
+
+/* Print Styles for PDF Export */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @page :left {
+    margin: 0;
+  }
+
+  @page :right {
+    margin: 0;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #171717 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing, hide all other elements in body so ONLY the print portals are rendered */
+  body > *:not(#print-root):not(#invoice-print-root) {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Show ONLY the print-root or invoice-print-root portal in normal document flow */
+  #print-root,
+  #invoice-print-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #print-root:empty,
+  #invoice-print-root:empty {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .pdf-sheet {
+    aspect-ratio: auto !important;
+    page-break-before: auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    break-inside: avoid-page !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    /* Safe printable height (248mm) calibrated for iPhone iOS Safari & WebKit AirPrint/PDF generator so bottom content never spills to an orphan page */
+    height: 248mm !important;
+    max-height: 248mm !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    margin: 0 auto !important;
+    overflow: hidden !important;
+    position: relative !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .pdf-sheet,
+  .pdf-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .pdf-sheet img {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    display: block !important;
+    opacity: 1 !important;
+  }
+
+  /* Prevent WebKit print from turning alpha gradient into solid black */
+  .print-cover-overlay {
+    background: #000000 !important;
+    opacity: 0.35 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .pdf-sheet:last-child,
+  .pdf-sheet:last-of-type,
+  .pdf-sheet-last {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Hide app navigation, notifications, toasts, and control panels */
+  header,
+  aside,
+  nav,
+  footer,
+  [data-sonner-toaster],
+  [data-sonner-toast],
+  .sonner-toast,
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+  }
+
+  /* Remove hover and focus boxes in print */
+  .canva-editable {
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+
+  /* Hide scrollbars during print */
+  * {
+    scrollbar-width: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+  }
+}
