@@ -37,7 +37,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 95000,
     advancePaid: 35000,
     paymentStatus: 'advance-received' as const,
-    preferredStatus: 'Open',
+    preferredStatus: 'Active',
   },
   {
     name: 'Arjun & Divya Pillai',
@@ -65,7 +65,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 150000,
     advancePaid: 60000,
     paymentStatus: 'advance-received' as const,
-    preferredStatus: 'Open deal',
+    preferredStatus: 'Follow-up',
   },
   {
     name: 'Karthik & Meera Iyer',

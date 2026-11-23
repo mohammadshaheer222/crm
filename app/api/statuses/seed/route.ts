@@ -8,32 +8,33 @@ import { invalidateCache } from '@/lib/serverCache';
 
 async function seedStatuses() {
   await connectDB();
-  const existing = await Status.find();
-  const existingNames = new Set(existing.map((s) => s.name.toLowerCase().trim()));
+  const validNames = DEFAULT_STATUSES.map((d) => d.name);
 
-  let addedCount = 0;
+  // Remove any legacy or old statuses not in the official 10
+  await Status.deleteMany({ name: { $nin: validNames } });
+
+  // Ensure all 10 statuses exist with correct order and values
   for (const def of DEFAULT_STATUSES) {
-    if (!existingNames.has(def.name.toLowerCase().trim())) {
-      const maxOrderDoc = await Status.findOne().sort({ order: -1 }).select('order').lean();
-      const nextOrder = (maxOrderDoc?.order || 0) + 1;
-      await Status.create({
-        name: def.name,
-        color: def.color,
-        order: nextOrder,
-        isDefault: def.isDefault,
-        isActive: true,
-        whatsappMessage: def.whatsappMessage,
-      });
-      existingNames.add(def.name.toLowerCase().trim());
-      addedCount++;
-    }
+    await Status.findOneAndUpdate(
+      { name: def.name },
+      {
+        $set: {
+          color: def.color,
+          order: def.order,
+          isDefault: def.isDefault,
+          isActive: true,
+          whatsappMessage: def.whatsappMessage,
+        },
+      },
+      { upsert: true }
+    );
   }
 
   invalidateCache('statuses');
   invalidateCache('dashboard');
 
   const allStatuses = await Status.find({ isActive: true }).sort({ order: 1 });
-  return { addedCount, allStatuses };
+  return { addedCount: allStatuses.length, allStatuses };
 }
 
 export async function GET(request: NextRequest) {
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
     const { addedCount, allStatuses } = await seedStatuses();
     return NextResponse.json({
       success: true,
-      message: `Default statuses verified (${addedCount} added).`,
+      message: `Default statuses verified (${addedCount} total).`,
       addedCount,
       data: allStatuses,
     });
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     const { addedCount, allStatuses } = await seedStatuses();
     return NextResponse.json({
       success: true,
-      message: `Default statuses verified (${addedCount} added).`,
+      message: `Default statuses verified (${addedCount} total).`,
       addedCount,
       data: allStatuses,
     });

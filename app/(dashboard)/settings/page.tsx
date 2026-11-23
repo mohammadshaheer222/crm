@@ -198,7 +198,10 @@ export default function SettingsPage() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="font-extrabold text-xs text-gray-900 dark:text-white">Light Mode</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold text-xs text-gray-900 dark:text-white">Light Mode</span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md">Default</span>
+                </div>
                 {activeTheme === 'light' && <Check className="w-4 h-4 text-[var(--primary)]" />}
               </div>
               <p className="text-[11px] text-gray-400 dark:text-neutral-400 mt-0.5 font-medium">Clean high-contrast daytime interface</p>

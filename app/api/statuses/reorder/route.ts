@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import Status from '@/models/Status';
 import { requireAdmin } from '@/lib/apiMiddleware';
+import { invalidateCache } from '@/lib/serverCache';
 
 export async function POST(request: NextRequest) {
   const { error } = await requireAdmin(request);
@@ -24,6 +25,9 @@ export async function POST(request: NextRequest) {
     if (bulkOps.length > 0) {
       await Status.bulkWrite(bulkOps);
     }
+
+    invalidateCache('statuses');
+    invalidateCache('dashboard');
 
     const updated = await Status.find().sort({ order: 1 }).lean();
     return NextResponse.json({ success: true, data: updated });

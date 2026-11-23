@@ -42,10 +42,16 @@ interface KanbanBoardProps {
 
 // Default columns matching the screenshot exactly
 const DEFAULT_SCREENSHOT_STATUSES: Status[] = [
-  { _id: 'stat-new', name: 'New', color: '#F97316', order: 1, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-open', name: 'Open', color: '#3B82F6', order: 2, isDefault: false, isActive: true, createdAt: '' },
-  { _id: 'stat-inprogress', name: 'In Progress', color: '#EAB308', order: 3, isDefault: false, isActive: true, createdAt: '' },
-  { _id: 'stat-opendeal', name: 'Open deal', color: '#06B6D4', order: 4, isDefault: false, isActive: true, createdAt: '' },
+  { _id: 'stat-new', name: 'New', color: '#6366f1', order: 1, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-active', name: 'Active', color: '#22c55e', order: 2, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-pending', name: 'Pending', color: '#f59e0b', order: 3, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-followup', name: 'Follow-up', color: '#a855f7', order: 4, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-confirmed', name: 'Confirmed', color: '#06b6d4', order: 5, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-inprogress', name: 'In Progress', color: '#3b82f6', order: 6, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-completed', name: 'Completed', color: '#10b981', order: 7, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-paymentpending', name: 'Payment Pending', color: '#f97316', order: 8, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-cancelled', name: 'Cancelled', color: '#ef4444', order: 9, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-onhold', name: 'On Hold', color: '#64748b', order: 10, isDefault: true, isActive: true, createdAt: '' },
 ];
 
 import { SAMPLE_SCREENSHOT_LEADS } from '@/lib/sampleLeads';

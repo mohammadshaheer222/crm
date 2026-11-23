@@ -156,8 +156,7 @@ export function useStatuses() {
   const [statuses, setStatuses] = useState<Status[]>(globalStatusesCache || []);
   const [loading, setLoading] = useState(!globalStatusesCache);
 
-  useEffect(() => {
-    // SWR: If already in memory, display immediately
+  const fetchStatuses = useCallback(() => {
     fetch('/api/statuses')
       .then(async (r) => {
         if (!r.ok) {
@@ -175,5 +174,21 @@ export function useStatuses() {
       .finally(() => setLoading(false));
   }, []);
 
-  return { statuses, loading };
+  useEffect(() => {
+    fetchStatuses();
+
+    const handleMutation = () => {
+      globalStatusesCache = null;
+      fetchStatuses();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(CRM_MUTATION_EVENT, handleMutation);
+      return () => {
+        window.removeEventListener(CRM_MUTATION_EVENT, handleMutation);
+      };
+    }
+  }, [fetchStatuses]);
+
+  return { statuses, loading, refetch: fetchStatuses };
 }

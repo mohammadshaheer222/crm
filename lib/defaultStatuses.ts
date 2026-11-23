@@ -3,39 +3,36 @@ import Status, { IStatus } from '@/models/Status';
 export const DEFAULT_STATUSES = [
   {
     name: 'New',
-    color: '#F97316',
+    color: '#6366f1',
     order: 1,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 👋 Thank you for reaching out to us. We specialize in premium films & photography. We would love to learn more about your vision for {date}. When is a good time to connect?',
+      'Hello {name}! 👋 Thank you for reaching out to *Reelman Production*. We specialize in premium wedding films & photography. We would love to learn more about your vision for {date}. When is a good time to connect?',
   },
   {
-    name: 'Open',
-    color: '#3B82F6',
+    name: 'Active',
+    color: '#22c55e',
     order: 2,
     isDefault: true,
     isActive: true,
-    whatsappMessage:
-      'Hello {name}! 👋 Following up regarding your inquiry for {date}. Please let us know if you have any questions or package customization requests!',
+    whatsappMessage: 'Default introductory message',
   },
   {
-    name: 'In Progress',
-    color: '#EAB308',
+    name: 'Pending',
+    color: '#f59e0b',
     order: 3,
     isDefault: true,
     isActive: true,
-    whatsappMessage:
-      'Hi {name}! 👋 We are currently processing your project requirements for {date}. We will update you shortly!',
+    whatsappMessage: 'Default introductory message',
   },
   {
-    name: 'Open deal',
-    color: '#06B6D4',
+    name: 'Follow-up',
+    color: '#a855f7',
     order: 4,
     isDefault: true,
     isActive: true,
-    whatsappMessage:
-      'Hello {name}! 🎉 We have a customized proposal ready for your shoot on {date}. Let us know when you would like to review!',
+    whatsappMessage: 'Default introductory message',
   },
   {
     name: 'Confirmed',
@@ -44,16 +41,16 @@ export const DEFAULT_STATUSES = [
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hi {name}! 🎉 We are delighted to confirm your booking for {date}! Our crew is reserved and ready to create cinematic magic for you.',
+      'Hi {name}! 🎉 We are delighted to confirm your booking with *Reelman Production* for {date}! Our crew is reserved and ready to create cinematic magic for you.',
   },
   {
-    name: 'In Review',
-    color: '#8b5cf6',
+    name: 'In Progress',
+    color: '#3b82f6',
     order: 6,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 🎬 Our post-production & editing team is currently working on your footage. We will share teasers/updates with you shortly!',
+      'Hello {name}! 🎬 Our post-production & editing team is currently working on your footage at *Reelman Production*. We will share teasers/updates with you shortly!',
   },
   {
     name: 'Completed',
@@ -62,7 +59,7 @@ export const DEFAULT_STATUSES = [
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hi {name}! ✨ Your deliverables are complete! Thank you so much for choosing us to tell your story. It was an absolute pleasure working with you.',
+      'Hi {name}! ✨ Your deliverables from *Reelman Production* are complete! Thank you so much for choosing us to tell your story. It was an absolute pleasure working with you.',
   },
   {
     name: 'Payment Pending',
@@ -71,7 +68,7 @@ export const DEFAULT_STATUSES = [
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 👋 A gentle reminder regarding the pending balance payment for your package. Please let us know once the transfer is done. Thank you!',
+      'Hello {name}! 👋 A gentle reminder regarding the pending balance payment for your *Reelman Production* package. Please let us know once the transfer is done. Thank you!',
   },
   {
     name: 'Cancelled',
@@ -80,43 +77,26 @@ export const DEFAULT_STATUSES = [
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}. We have updated your event status as cancelled. If you ever need photography or filmmaking services in the future, our studio is always here for you.',
+      'Hello {name}. We have updated your event status as cancelled. If you ever need photography or filmmaking services in the future, *Reelman Production* is always here for you.',
   },
   {
     name: 'On Hold',
-    color: '#6b7280',
+    color: '#64748b',
     order: 10,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 👋 Your project is currently placed on hold. Whenever you are ready to resume, simply reply to this message!',
+      'Hello {name}! 👋 Your project with *Reelman Production* is currently placed on hold. Whenever you are ready to resume, simply reply to this message!',
   },
 ];
 
 export async function ensureDefaultStatuses(): Promise<IStatus[]> {
   try {
     const count = await Status.countDocuments();
+    // Only insert initial default statuses when the collection is completely empty.
+    // Never auto-upsert or recreate statuses that the user intentionally deleted!
     if (count === 0) {
       await Status.insertMany(DEFAULT_STATUSES);
-    } else {
-      // Ensure all standard default statuses exist in database
-      for (const def of DEFAULT_STATUSES) {
-        const exists = await Status.findOne({
-          name: { $regex: new RegExp(`^${def.name}$`, 'i') },
-        });
-        if (!exists) {
-          const maxOrderDoc = await Status.findOne().sort({ order: -1 }).select('order').lean();
-          const nextOrder = (maxOrderDoc?.order || 0) + 1;
-          await Status.create({
-            name: def.name,
-            color: def.color,
-            order: nextOrder,
-            isDefault: def.isDefault,
-            isActive: true,
-            whatsappMessage: def.whatsappMessage,
-          });
-        }
-      }
     }
   } catch (err) {
     console.warn('ensureDefaultStatuses warning:', err);

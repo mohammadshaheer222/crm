@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (cached) {
     return NextResponse.json({ data: cached }, {
       headers: {
-        'Cache-Control': 'private, s-maxage=30, stale-while-revalidate=60',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
         'X-Cache': 'HIT',
       },
     });
@@ -23,11 +23,17 @@ export async function GET(request: NextRequest) {
 
   try {
     await connectDB();
-    const statuses = await ensureDefaultStatuses();
-    setCached(CACHE_KEY, statuses, 60000); // Cache for 60s
+    const count = await Status.countDocuments();
+    let statuses;
+    if (count === 0) {
+      statuses = await ensureDefaultStatuses();
+    } else {
+      statuses = await Status.find({ isActive: true }).sort({ order: 1 });
+    }
+    setCached(CACHE_KEY, statuses, 15000); // 15s cache
     return NextResponse.json({ data: statuses }, {
       headers: {
-        'Cache-Control': 'private, s-maxage=30, stale-while-revalidate=60',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
         'X-Cache': 'MISS',
       },
     });
@@ -57,4 +63,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to create status' }, { status: 500 });
   }
 }
-

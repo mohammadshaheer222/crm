@@ -29,7 +29,7 @@ const SECONDARY_STORAGE_KEY = 'crm-secondary-color';
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('system');
+  const [theme, setThemeState] = useState<Theme>('light');
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
   const [primaryColor, setPrimaryColorState] = useState<string>(DEFAULT_PRIMARY_COLOR);
   const [secondaryColor, setSecondaryColorState] = useState<string>(DEFAULT_SECONDARY_COLOR);
@@ -71,7 +71,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useIsomorphicLayoutEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      const initialTheme: Theme = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
+      const initialTheme: Theme = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'light';
       setThemeState(initialTheme);
       applyTheme(initialTheme);
 
@@ -85,7 +85,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       applyColors(initialPrimary, initialSecondary);
     } catch {
-      applyTheme('system');
+      applyTheme('light');
       applyColors(DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR);
     }
     setMounted(true);

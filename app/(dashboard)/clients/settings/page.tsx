@@ -28,6 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { notifyDataMutated } from '@/lib/events';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { toast } from 'sonner';
 import { formatStatusWhatsAppMessage } from '@/lib/whatsapp';
@@ -97,6 +98,7 @@ export default function LeadSettingsPage() {
       if (!res.ok) throw new Error(json.error || 'Failed to restore default statuses');
       toast.success(json.message || 'Default statuses added successfully');
       fetchStatuses();
+      notifyDataMutated();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error restoring default statuses';
       toast.error(msg);
@@ -156,6 +158,7 @@ export default function LeadSettingsPage() {
       });
       if (!res.ok) throw new Error('Failed to save order');
       toast.success('Stage order updated');
+      notifyDataMutated();
     } catch {
       toast.error('Failed to reorder stages');
       fetchStatuses();
@@ -250,6 +253,7 @@ export default function LeadSettingsPage() {
       toast.success(editingStatus ? 'Status updated' : 'Status added');
       setModalOpen(false);
       fetchStatuses();
+      notifyDataMutated();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error saving status';
       toast.error(msg);
@@ -270,6 +274,7 @@ export default function LeadSettingsPage() {
       toast.success('Status deleted');
       setDeletingStatus(null);
       fetchStatuses();
+      notifyDataMutated();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not delete status';
       toast.error(msg);
