@@ -14,6 +14,7 @@ import {
   RotateCcw,
   MapPin,
   Trash2,
+  Edit2,
 } from 'lucide-react';
 import { Client, Status } from '@/types';
 import { ClientCard } from './ClientCard';
@@ -462,6 +463,14 @@ export function ClientList({
                               <span>To New</span>
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={(e) => openEdit(e, c, 'all')}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors"
+                            title="Edit shoot date, phone, rate & details"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={(e) => handleDeleteClient(e, c)}

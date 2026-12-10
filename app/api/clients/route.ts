@@ -219,17 +219,41 @@ export async function POST(request: NextRequest) {
       crew,
     } = parsed.data;
 
-    let statusDoc = null;
-    if (statusId && mongoose.Types.ObjectId.isValid(statusId)) {
-      statusDoc = await Status.findOne({ _id: statusId, tenantId });
+    // Resolve status from server cache first (0 DB round-trips) or single query
+    let cachedStatuses = getCached<Array<{ _id: string; name: string; color?: string; whatsappMessage?: string }>>(
+      `statuses:list:${tenantId}`
+    );
+    if (!cachedStatuses || cachedStatuses.length === 0) {
+      const dbStatuses = await Status.find({ tenantId, isActive: { $ne: false } })
+        .sort({ order: 1 })
+        .select('name color whatsappMessage')
+        .lean();
+      if (dbStatuses.length > 0) {
+        cachedStatuses = dbStatuses.map((s) => ({
+          _id: String(s._id),
+          name: s.name,
+          color: s.color,
+          whatsappMessage: s.whatsappMessage,
+        }));
+        setCached(`statuses:list:${tenantId}`, cachedStatuses, 15000);
+      } else {
+        const seeded = await ensureDefaultStatuses(tenantId);
+        cachedStatuses = seeded.map((s) => ({
+          _id: String(s._id),
+          name: s.name,
+          color: s.color,
+          whatsappMessage: s.whatsappMessage,
+        }));
+      }
     }
-    if (!statusDoc) statusDoc = await Status.findOne({ tenantId, name: 'New' });
-    if (!statusDoc) statusDoc = await Status.findOne({ tenantId }).sort({ order: 1 });
-    if (!statusDoc) {
-      // Auto-recover default statuses if none exist for this tenant
-      const seeded = await ensureDefaultStatuses(tenantId);
-      statusDoc = seeded.find((s) => s.name === 'New') || seeded[0];
-    }
+
+    const statusDoc =
+      (statusId && mongoose.Types.ObjectId.isValid(statusId)
+        ? cachedStatuses.find((s) => String(s._id) === statusId)
+        : undefined) ||
+      cachedStatuses.find((s) => s.name === 'New') ||
+      cachedStatuses[0];
+
     if (!statusDoc) {
       return NextResponse.json(
         { error: 'No statuses found. Please visit /api/seed first.' },
@@ -285,21 +309,31 @@ export async function POST(request: NextRequest) {
       tenantId,
     });
 
-    await Activity.create({
+    // Non-blocking activity log so client creation responds immediately
+    void Activity.create({
       clientId: client._id,
       userId: user!.userId,
       tenantId,
       action: 'client_created',
       description: `Client ${clientId} created`,
-    });
+    }).catch(() => {});
 
     invalidateCache();
 
-    const populated = await Client.findById(client._id)
-      .populate('status', 'name color whatsappMessage')
-      .populate('createdBy', 'name')
-      .lean();
-    return NextResponse.json({ data: populated }, { status: 201 });
+    const responseClient = {
+      ...client.toObject(),
+      status: {
+        _id: String(statusDoc._id),
+        name: statusDoc.name,
+        color: statusDoc.color || '#6366f1',
+        whatsappMessage: statusDoc.whatsappMessage || '',
+      },
+      createdBy: {
+        _id: user!.userId,
+        name: user!.name,
+      },
+    };
+    return NextResponse.json({ data: responseClient }, { status: 201 });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: 'Failed to create client' }, { status: 500 });

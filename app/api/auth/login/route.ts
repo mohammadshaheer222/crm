@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import { signToken } from '@/lib/auth';
@@ -38,17 +39,18 @@ export async function POST(request: NextRequest) {
     const { password } = parsed.data;
 
     // Support all active accounts (matches true or missing isActive in legacy records)
-    const existingUser = await User.findOne({ email });
-    if (!existingUser) {
+    const user = await User.findOne({ email })
+      .select('name email role passwordHash isActive parentAdminId studioName specialty subscription allowedNavItems')
+      .lean();
+    if (!user) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    if (existingUser.isActive === false) {
+    if (user.isActive === false) {
       return NextResponse.json({ error: 'Account has been deactivated. Please contact your administrator.' }, { status: 403 });
     }
 
-    const user = existingUser;
-    if (!user.passwordHash || !(await user.comparePassword(password))) {
+    if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 

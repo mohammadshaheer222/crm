@@ -145,18 +145,6 @@ function LoginForm() {
             )}
           </Button>
         </form>
-
-        <div className="mt-6 pt-4 border-t border-gray-100 text-center">
-          <p className="text-xs text-gray-500">
-            First time here?{' '}
-            <Link
-              href="/register"
-              className="font-semibold text-[#111827] hover:underline"
-            >
-              Create an admin account
-            </Link>
-          </p>
-        </div>
       </CardContent>
     </Card>
   );

@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import {
   Trash2,
   AlertTriangle,
-  Loader2,
   Calendar,
   MapPin,
   IndianRupee,
@@ -38,7 +37,6 @@ export function DeleteClientModal({
   client,
   onDeleted,
 }: DeleteClientModalProps) {
-  const [loading, setLoading] = useState(false);
   const [isPermanent, setIsPermanent] = useState(false);
 
   // Cache client during modal close animation so it doesn't flash empty
@@ -65,10 +63,15 @@ export function DeleteClientModal({
 
   const handleDelete = async (permanentOverride?: boolean) => {
     const permanent = permanentOverride !== undefined ? permanentOverride : isPermanent;
-    setLoading(true);
+    const targetId = activeClient._id;
+    const targetName = activeClient.name || 'Client';
+
+    // Optimistic UI: close modal and remove client immediately without blocking on network
+    onDeleted?.(targetId);
+    onOpenChange(false);
 
     try {
-      const url = `/api/clients/${activeClient._id}${permanent ? '?permanent=true' : ''}`;
+      const url = `/api/clients/${targetId}${permanent ? '?permanent=true' : ''}`;
       const res = await fetch(url, {
         method: 'DELETE',
       });
@@ -80,23 +83,20 @@ export function DeleteClientModal({
 
       toast.success(
         permanent
-          ? `Client "${activeClient.name || 'Client'}" permanently deleted`
-          : `Client "${activeClient.name || 'Client'}" moved to archive`
+          ? `Client "${targetName}" permanently deleted`
+          : `Client "${targetName}" moved to archive`
       );
-
-      onDeleted?.(activeClient._id);
       window.dispatchEvent(new CustomEvent('client-updated'));
-      onOpenChange(false);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Could not delete client';
       toast.error(message);
-    } finally {
-      setLoading(false);
+      // Sync list back from server if delete failed
+      window.dispatchEvent(new CustomEvent('client-updated'));
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !loading && onOpenChange(val)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-xl p-6 rounded-3xl bg-white dark:bg-[#14171d] shadow-2xl border border-gray-100 dark:border-neutral-800 gap-0 z-[9999]">
         {/* Top Header with Warning Icon */}
         <div className="flex items-start gap-3.5 mb-4">
@@ -215,7 +215,6 @@ export function DeleteClientModal({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={loading}
             className="rounded-2xl text-xs font-semibold px-4 h-10 border-gray-200 dark:border-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-neutral-300"
           >
             Cancel
@@ -224,20 +223,10 @@ export function DeleteClientModal({
           <Button
             type="button"
             onClick={() => handleDelete()}
-            disabled={loading}
             className="rounded-2xl text-xs font-bold px-4 h-10 bg-[var(--primary)] hover:opacity-90 active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md transition-all"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Deleting...</span>
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{isPermanent ? 'Delete Permanently' : 'Delete Client'}</span>
-              </>
-            )}
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{isPermanent ? 'Delete Permanently' : 'Delete Client'}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

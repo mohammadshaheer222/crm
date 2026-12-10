@@ -204,7 +204,7 @@ export default function SuperAdminDashboardPage() {
       setLoading(true);
       const res = await fetch('/api/admin/photographers');
       if (res.status === 401 || res.status === 403) {
-        window.location.href = '/admin/login';
+        window.location.href = '/portal-admin-access';
         return;
       }
       const data = await res.json();
@@ -524,7 +524,7 @@ export default function SuperAdminDashboardPage() {
 
   const handleAdminLogout = async () => {
     await fetch('/api/admin/auth/logout', { method: 'POST' });
-    window.location.href = '/admin/login?logout=true';
+    window.location.href = '/portal-admin-access?logout=true';
   };
 
   const previewExpiryDate = useMemo(() => {

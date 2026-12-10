@@ -244,16 +244,16 @@ export async function DELETE(
         );
       }
 
-      const client = await Client.findOneAndDelete({ _id: id, tenantId });
+      const client = await Client.findOneAndDelete({ _id: id, tenantId }).select('_id name').lean();
       if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
-      await Activity.create({
+      void Activity.create({
         clientId: client._id,
         userId: user!.userId,
         tenantId,
         action: 'client_deleted',
         description: `Client "${client.name || 'Client'}" permanently deleted`,
-      });
+      }).catch(() => {});
 
       invalidateCache();
 
@@ -261,16 +261,22 @@ export async function DELETE(
     }
 
     // Soft-archive for standard staff and producers
-    const client = await Client.findOneAndUpdate({ _id: id, tenantId }, { isArchived: true }, { new: true });
+    const client = await Client.findOneAndUpdate(
+      { _id: id, tenantId },
+      { isArchived: true },
+      { new: true }
+    )
+      .select('_id')
+      .lean();
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
-    await Activity.create({
+    void Activity.create({
       clientId: client._id,
       userId: user!.userId,
       tenantId,
       action: 'client_archived',
       description: 'Client archived',
-    });
+    }).catch(() => {});
 
     invalidateCache();
 

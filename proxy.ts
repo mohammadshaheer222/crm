@@ -20,26 +20,25 @@ export async function proxy(request: NextRequest) {
     const token = request.cookies.get('auth-token')?.value;
     const user = token ? await verifyToken(token) : null;
 
-    // Super Admin routes (/admin & /admin/login)
+    // Super Admin routes (/admin & /portal-admin-access)
+    if (pathname === '/portal-admin-access' || pathname.startsWith('/portal-admin-access/')) {
+      const adminToken = request.cookies.get('admin-token')?.value;
+      const adminUser = adminToken ? await verifyToken(adminToken) : null;
+      const isSuperAdmin = adminUser && adminUser.role === 'superadmin';
+      if (isSuperAdmin && !search.includes('logout=true')) {
+        return NextResponse.redirect(new URL('/admin', request.url));
+      }
+      return NextResponse.next();
+    }
+
     if (pathname.startsWith('/admin')) {
       const adminToken = request.cookies.get('admin-token')?.value;
       const adminUser = adminToken ? await verifyToken(adminToken) : null;
       const isSuperAdmin = adminUser && adminUser.role === 'superadmin';
-      const isAdminLogin = pathname === '/admin/login' || pathname.startsWith('/admin/login/');
-
-      if (isAdminLogin) {
-        if (isSuperAdmin && !search.includes('logout=true')) {
-          return NextResponse.redirect(new URL('/admin', request.url));
-        }
-        return NextResponse.next();
-      }
 
       if (!isSuperAdmin) {
-        const adminLoginUrl = new URL('/admin/login', request.url);
-        if (adminToken) {
-          adminLoginUrl.searchParams.set('expired', 'true');
-        }
-        const response = NextResponse.redirect(adminLoginUrl);
+        const fallbackUrl = new URL('/login', request.url);
+        const response = NextResponse.redirect(fallbackUrl);
         if (adminToken) {
           response.cookies.delete('admin-token');
         }

@@ -173,9 +173,21 @@ export function ClientCard({
                   <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
                   <span>View Details</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => openEdit(e as any, 'name')}>
+                <DropdownMenuItem onClick={(e) => openEdit(e as any, 'all')}>
                   <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
-                  <span>Edit Name</span>
+                  <span>Edit Details</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => openEdit(e as any, 'date')}>
+                  <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                  <span>Edit Shoot Date</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => openEdit(e as any, 'phone')}>
+                  <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                  <span>Edit Phone</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => openEdit(e as any, 'price')}>
+                  <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                  <span>Edit Shoot Rate</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => openEdit(e as any, 'status')}>
                   <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />

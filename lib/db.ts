@@ -47,10 +47,10 @@ export async function connectDB() {
   // Serverless and cloud Atlas optimized connection options
   const opts: mongoose.ConnectOptions = {
     bufferCommands: false,
-    maxPoolSize: 20,
-    minPoolSize: 2,
+    maxPoolSize: 10,
+    minPoolSize: 0,
     serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 8000,
+    connectTimeoutMS: 5000,
     socketTimeoutMS: 30000,
     autoIndex: false, // Never block runtime queries checking Atlas indexes
     dbName: 'crm',

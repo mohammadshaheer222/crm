@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { formatDate } from '@/lib/utils';
 import { ALL_DISTRICT_OPTIONS } from '@/lib/geoTracking';
 
-export type EditField = 'name' | 'phone' | 'date' | 'status' | 'price' | 'location';
+export type EditField = 'name' | 'phone' | 'date' | 'status' | 'price' | 'location' | 'all';
 
 interface ClientQuickEditModalProps {
   client: Client | null;
@@ -35,6 +35,7 @@ const FIELD_LABEL: Record<EditField, string> = {
   status: 'Status',
   price: 'Work Price & Payment',
   location: 'District & Manual Location',
+  all: 'Client & Booking Details',
 };
 
 export function ClientQuickEditModal({
@@ -46,7 +47,10 @@ export function ClientQuickEditModal({
   onSuccess,
 }: ClientQuickEditModalProps) {
   const [value, setValue] = useState('');
+  const [phoneVal, setPhoneVal] = useState('');
+  const [dateVal, setDateVal] = useState('');
   const [district, setDistrict] = useState('');
+  const [locationVal, setLocationVal] = useState('');
   const [selectedStatusId, setSelectedStatusId] = useState('');
   const [workPrice, setWorkPrice] = useState('0');
   const [advancePaid, setAdvancePaid] = useState('0');
@@ -71,6 +75,16 @@ export function ClientQuickEditModal({
       setDistrict(client.district || '');
       setValue(client.location || '');
     }
+    if (field === 'all') {
+      setValue(client.name || '');
+      setPhoneVal(client.phone || '');
+      setDateVal(client.date || '');
+      setDistrict(client.district || '');
+      setLocationVal(client.location || '');
+      setWorkPrice(String(client.workPrice || 0));
+      setAdvancePaid(String(client.advancePaid || 0));
+      setPaymentStatus(client.paymentStatus || (client.advancePaid && client.advancePaid > 0 ? 'advance-received' : 'unpaid'));
+    }
   }, [client, field, open]);
 
   const handleSave = async () => {
@@ -87,6 +101,31 @@ export function ClientQuickEditModal({
         return;
       }
       body.date = value;
+    }
+    if (field === 'all') {
+      if (!phoneVal.trim()) {
+        toast.error('Phone / WhatsApp number is required');
+        setLoading(false);
+        return;
+      }
+      if (!dateVal.trim()) {
+        toast.error('Shoot date is required');
+        setLoading(false);
+        return;
+      }
+      const p = parseFloat(workPrice) || 0;
+      const a = parseFloat(advancePaid) || 0;
+      let st = paymentStatus;
+      if (a > 0 && p > 0 && a >= p) st = 'fully-paid';
+      else if (a > 0 && p > 0 && a < p && st === 'unpaid') st = 'advance-received';
+      body.name = value.trim();
+      body.phone = phoneVal.trim();
+      body.date = dateVal.trim();
+      body.district = district.trim() || undefined;
+      body.location = locationVal.trim() || undefined;
+      body.workPrice = p;
+      body.advancePaid = a;
+      body.paymentStatus = st;
     }
     if (field === 'status') body.statusId = selectedStatusId;
     if (field === 'location') {
@@ -311,6 +350,82 @@ export function ClientQuickEditModal({
                   placeholder="e.g. Grand Hyatt Bolgatty, Kovalam Beach"
                   className="h-9.5 text-xs"
                 />
+              </div>
+            </div>
+          )}
+
+          {field === 'all' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Client Name</Label>
+                  <Input
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    placeholder="Client name"
+                    className="h-9.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">
+                    Phone / WhatsApp <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    type="tel"
+                    value={phoneVal}
+                    onChange={(e) => setPhoneVal(e.target.value)}
+                    placeholder="e.g. 98765 43210"
+                    className="h-9.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">
+                    Shoot Date <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={dateVal}
+                    onChange={(e) => setDateVal(e.target.value)}
+                    className="h-9.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Agreed Shoot Rate (₹)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={workPrice}
+                    onChange={(e) => setWorkPrice(e.target.value)}
+                    placeholder="0"
+                    className="h-9.5 text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Advance Paid (₹)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={advancePaid}
+                    onChange={(e) => setAdvancePaid(e.target.value)}
+                    placeholder="0"
+                    className="h-9.5 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Location / Venue</Label>
+                  <Input
+                    value={locationVal}
+                    onChange={(e) => setLocationVal(e.target.value)}
+                    placeholder="Venue or city"
+                    className="h-9.5 text-xs"
+                  />
+                </div>
               </div>
             </div>
           )}
