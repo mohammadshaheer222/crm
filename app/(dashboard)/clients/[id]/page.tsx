@@ -607,12 +607,31 @@ export default function ClientProfilePage({
       {/* 2. Key Information Cards Grid (Spacious, elegant, uncluttered) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 animate-fade-up delay-75">
         {/* Card 1: Shoot Date & Venue */}
-        <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col justify-between space-y-4">
+        {/* Card 1: Shoot Date */}
+        <div
+          onClick={() => {
+            setNameInput(client.name || '');
+            setPhoneInput(client.phone || '');
+            setDateInput(client.date || '');
+            setDistrictInput(client.district || '');
+            setLocationInput(client.location || '');
+            setPriceInput(String(client.workPrice || 0));
+            setAdvanceInput(String(client.advancePaid || 0));
+            setEditModalOpen(true);
+          }}
+          className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
+          title="Click to edit shoot date & venue"
+        >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0">
               <Calendar className="w-5 h-5" />
             </div>
-            {shootDateBadge}
+            <div className="flex items-center gap-1.5">
+              {shootDateBadge}
+              <span className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                <Edit2 className="w-3.5 h-3.5" />
+              </span>
+            </div>
           </div>
           <div>
             <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Shoot Date</p>
@@ -630,30 +649,62 @@ export default function ClientProfilePage({
         </div>
 
         {/* Card 2: Contact Phone */}
-        <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col justify-between space-y-4">
+        <div
+          onClick={() => {
+            setNameInput(client.name || '');
+            setPhoneInput(client.phone || '');
+            setDateInput(client.date || '');
+            setDistrictInput(client.district || '');
+            setLocationInput(client.location || '');
+            setPriceInput(String(client.workPrice || 0));
+            setAdvanceInput(String(client.advancePaid || 0));
+            setEditModalOpen(true);
+          }}
+          className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
+          title="Click to edit phone number"
+        >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <Phone className="w-5 h-5" />
             </div>
-            {client.phone && (
-              <div className="flex items-center gap-1">
-                <a
-                  href={`tel:${client.phone}`}
-                  className="p-1.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
-                  title="Call client"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={handleWhatsApp}
-                  className="p-1.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
-                  title="WhatsApp client"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              {client.phone && (
+                <>
+                  <a
+                    href={`tel:${client.phone}`}
+                    className="p-1.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
+                    title="Call client"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleWhatsApp}
+                    className="p-1.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                    title="WhatsApp client"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setNameInput(client.name || '');
+                  setPhoneInput(client.phone || '');
+                  setDateInput(client.date || '');
+                  setDistrictInput(client.district || '');
+                  setLocationInput(client.location || '');
+                  setPriceInput(String(client.workPrice || 0));
+                  setAdvanceInput(String(client.advancePaid || 0));
+                  setEditModalOpen(true);
+                }}
+                className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors cursor-pointer"
+                title="Edit phone number"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
           <div>
             <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Primary Contact</p>
@@ -667,14 +718,32 @@ export default function ClientProfilePage({
         </div>
 
         {/* Card 3: Confirmed Price */}
-        <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col justify-between space-y-4">
+        <div
+          onClick={() => {
+            setNameInput(client.name || '');
+            setPhoneInput(client.phone || '');
+            setDateInput(client.date || '');
+            setDistrictInput(client.district || '');
+            setLocationInput(client.location || '');
+            setPriceInput(String(client.workPrice || 0));
+            setAdvanceInput(String(client.advancePaid || 0));
+            setEditModalOpen(true);
+          }}
+          className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
+          title="Click to edit agreed shoot rate"
+        >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
               <IndianRupee className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-gray-600 bg-gray-100 dark:bg-neutral-800 px-2.5 py-0.5 rounded-full">
-              Package Rate
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-gray-600 bg-gray-100 dark:bg-neutral-800 px-2.5 py-0.5 rounded-full">
+                Package Rate
+              </span>
+              <span className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                <Edit2 className="w-3.5 h-3.5" />
+              </span>
+            </div>
           </div>
           <div>
             <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Agreed Shoot Rate</p>
@@ -690,20 +759,38 @@ export default function ClientProfilePage({
         </div>
 
         {/* Card 4: Advance & Balance */}
-        <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col justify-between space-y-4">
+        <div
+          onClick={() => {
+            setNameInput(client.name || '');
+            setPhoneInput(client.phone || '');
+            setDateInput(client.date || '');
+            setDistrictInput(client.district || '');
+            setLocationInput(client.location || '');
+            setPriceInput(String(client.workPrice || 0));
+            setAdvanceInput(String(client.advancePaid || 0));
+            setEditModalOpen(true);
+          }}
+          className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
+          title="Click to edit advance paid & balance"
+        >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <Receipt className="w-5 h-5" />
             </div>
-            {client.paymentStatus === 'fully-paid' ? (
-              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                Paid in Full ✅
+            <div className="flex items-center gap-1.5">
+              {client.paymentStatus === 'fully-paid' ? (
+                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                  Paid in Full ✅
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                  Balance Due ⏳
+                </span>
+              )}
+              <span className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                <Edit2 className="w-3.5 h-3.5" />
               </span>
-            ) : (
-              <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                Balance Due ⏳
-              </span>
-            )}
+            </div>
           </div>
           <div>
             <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Remaining Balance</p>
