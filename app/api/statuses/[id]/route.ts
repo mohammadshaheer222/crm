@@ -5,13 +5,15 @@ import Client from '@/models/Client';
 import { requireAdmin } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
 import { invalidateCache } from '@/lib/serverCache';
+import { getTenantId } from '@/lib/tenant';
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAdmin(request);
+  const { error, user } = await requireAdmin(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -21,10 +23,10 @@ export async function PATCH(
   try {
     await connectDB();
     const body = await request.json();
-    const status = await Status.findByIdAndUpdate(id, body, { new: true });
+    const status = await Status.findOneAndUpdate({ _id: id, tenantId }, body, { new: true });
     if (!status) return NextResponse.json({ error: 'Status not found' }, { status: 404 });
 
-    invalidateCache('statuses');
+    invalidateCache(`statuses:list:${tenantId}`);
     invalidateCache('dashboard');
 
     return NextResponse.json({ data: status });
@@ -37,8 +39,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAdmin(request);
+  const { error, user } = await requireAdmin(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -47,16 +50,16 @@ export async function DELETE(
 
   try {
     await connectDB();
-    const inUse = await Client.countDocuments({ status: id, isArchived: false });
+    const inUse = await Client.countDocuments({ tenantId, status: id, isArchived: false });
     if (inUse > 0) {
       return NextResponse.json(
         { error: `Cannot delete: ${inUse} client(s) currently use this status. Reassign them first.` },
         { status: 409 }
       );
     }
-    await Status.findByIdAndDelete(id);
+    await Status.findOneAndDelete({ _id: id, tenantId });
 
-    invalidateCache('statuses');
+    invalidateCache(`statuses:list:${tenantId}`);
     invalidateCache('dashboard');
 
     return NextResponse.json({ message: 'Status deleted successfully' });

@@ -375,17 +375,17 @@ export function KanbanBoard({
     <>
       <div className="relative w-full space-y-3">
         {/* Mobile Horizontal Scroll Indicator Hint */}
-        <div className="md:hidden flex items-center justify-between text-[11px] font-semibold text-gray-500 px-1">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500 px-1">
           <span>Stages ({effectiveStatuses.length})</span>
-          <span className="text-[#111827] font-medium flex items-center gap-1">
+          <span className="text-[#111827] dark:text-neutral-300 font-medium flex items-center gap-1">
             <span>Scroll horizontally</span>
             <span>→</span>
           </span>
         </div>
 
-        {/* 4 Column Kanban Board with visible horizontal scrollbar on mobile */}
-        <div className="w-full visible-horizontal-scrollbar pb-4 pt-1">
-          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-start min-w-[1120px] md:min-w-0">
+        {/* Horizontally Scrollable Kanban Pipeline */}
+        <div className="w-full overflow-x-auto visible-horizontal-scrollbar pb-4 pt-1">
+          <div className="flex flex-row gap-4 sm:gap-5 items-start w-max min-w-full">
             {effectiveStatuses.map((status) => {
               const columnClients = columns[String(status._id)] || [];
               const isDragOver = dragOverStatusId === status._id;
@@ -404,7 +404,7 @@ export function KanbanBoard({
                   onDragOver={(e) => handleDragOverColumn(e, status._id)}
                   onDragLeave={(e) => handleDragLeaveColumn(e, status._id)}
                   onDrop={(e) => handleDrop(e, status)}
-                  className={`flex flex-col gap-3 rounded-2xl transition-all duration-200 min-w-[270px] sm:min-w-[280px] md:min-w-0 flex-1 ${
+                  className={`flex flex-col gap-3 rounded-2xl transition-all duration-200 w-[280px] sm:w-[305px] shrink-0 ${
                     isDragOver
                       ? 'ring-2 ring-[#111827] bg-red-50/20 dark:bg-red-950/20 rounded-2xl p-1'
                       : ''
@@ -501,7 +501,7 @@ export function KanbanBoard({
                                   <button
                                     type="button"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                                    className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
                                     title="Lead actions"
                                   >
                                     <MoreVertical className="w-4 h-4" />

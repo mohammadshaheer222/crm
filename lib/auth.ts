@@ -18,6 +18,7 @@ export interface TokenPayload {
   email: string;
   role: string;
   name: string;
+  tenantId?: string;
   allowedNavItems?: string[];
 }
 
@@ -27,6 +28,7 @@ export async function signToken(payload: TokenPayload): Promise<string> {
     email: String(payload.email),
     role: String(payload.role),
     name: String(payload.name),
+    tenantId: String(payload.tenantId || payload.userId),
   };
   if (payload.allowedNavItems) {
     cleanPayload.allowedNavItems = Array.from(payload.allowedNavItems).map(String);

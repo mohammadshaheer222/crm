@@ -4,6 +4,7 @@ import Client from '@/models/Client';
 import Activity from '@/models/Activity';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
+import { getTenantId } from '@/lib/tenant';
 
 export async function PATCH(
   request: NextRequest,
@@ -11,6 +12,7 @@ export async function PATCH(
 ) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id, noteId } = await params;
   if (!isValidObjectId(id) || !isValidObjectId(noteId)) {
@@ -26,7 +28,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Note content is required' }, { status: 400 });
     }
 
-    const client = await Client.findById(id);
+    const client = await Client.findOne({ _id: id, tenantId });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
     const note = client.notes.id(noteId);
@@ -49,6 +51,7 @@ export async function PATCH(
     await Activity.create({
       clientId: client._id,
       userId: user!.userId,
+      tenantId,
       action: 'note_edited',
       description: 'Note edited',
     });
@@ -65,6 +68,7 @@ export async function DELETE(
 ) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id, noteId } = await params;
   if (!isValidObjectId(id) || !isValidObjectId(noteId)) {
@@ -73,7 +77,7 @@ export async function DELETE(
 
   try {
     await connectDB();
-    const client = await Client.findById(id);
+    const client = await Client.findOne({ _id: id, tenantId });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
     const note = client.notes.id(noteId);
@@ -95,6 +99,7 @@ export async function DELETE(
     await Activity.create({
       clientId: client._id,
       userId: user!.userId,
+      tenantId,
       action: 'note_deleted',
       description: 'Note deleted',
     });

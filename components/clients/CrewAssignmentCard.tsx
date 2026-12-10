@@ -227,7 +227,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
     const found = CREW_ROLES.find((r) => r.label === roleName) || CREW_ROLES[0];
     const Icon = found.icon;
     return (
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${found.color}`}>
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-2xl text-xs font-bold border ${found.color}`}>
         <Icon className="w-3.5 h-3.5" />
         <span>{roleName}</span>
       </span>
@@ -257,7 +257,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
           type="button"
           onClick={handleOpenModal}
           size="sm"
-          className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer shrink-0"
+          className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-2xl shadow-xs cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           Assign Crew Member
@@ -265,7 +265,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
       </div>
 
       {/* Date Notice */}
-      <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50 dark:bg-neutral-800/60 border border-gray-100 dark:border-neutral-800 text-xs">
+      <div className="flex items-center gap-2 p-3 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 border border-gray-100 dark:border-neutral-800 text-xs">
         <Calendar className="w-4 h-4 text-[#111827] dark:text-white shrink-0" />
         <span className="text-gray-600 dark:text-neutral-300">
           Shoot Date:{' '}
@@ -297,7 +297,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
             variant="outline"
             size="sm"
             onClick={handleOpenModal}
-            className="text-xs font-bold gap-1 rounded-xl"
+            className="text-xs font-bold gap-1 rounded-2xl"
           >
             <Plus className="w-3.5 h-3.5" /> Assign First Crew Member
           </Button>
@@ -307,7 +307,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
           {crewList.map((member) => (
             <div
               key={member._id || member.name}
-              className="p-3.5 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#111317] hover:border-gray-200 dark:hover:border-neutral-700 transition-all shadow-2xs flex flex-col justify-between space-y-3 group"
+              className="p-3.5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#111317] hover:border-gray-200 dark:hover:border-neutral-700 transition-all shadow-2xs flex flex-col justify-between space-y-3 group"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">
@@ -327,7 +327,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                 <button
                   type="button"
                   onClick={() => handleDeleteCrew(member._id)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                  className="p-1.5 rounded-2xl text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                   title="Remove crew member"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -349,7 +349,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                   variant="outline"
                   size="sm"
                   onClick={() => handleSendWhatsAppDispatch(member)}
-                  className="h-7 px-2.5 text-[11px] font-bold gap-1 rounded-lg text-emerald-700 bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100 cursor-pointer"
+                  className="h-7 px-2.5 text-[11px] font-bold gap-1 rounded-2xl text-emerald-700 bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100 cursor-pointer"
                 >
                   <Share2 className="w-3 h-3 text-emerald-600" />
                   <span>Send Call Sheet</span>
@@ -372,7 +372,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
 
           {/* Conflict Alert Banner if detected */}
           {conflictWarning && (
-            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-2 animate-in fade-in">
+            <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-2 animate-in fade-in">
               <div className="flex items-center gap-2 font-bold text-xs">
                 <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Date Conflict Warning: Already Committed!</span>
@@ -380,7 +380,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
               <p className="text-xs leading-relaxed">
                 <strong>{customName}</strong> is already committed on <strong>{shootDate ? formatDate(shootDate) : 'this date'}</strong> for:
               </p>
-              <div className="p-2 rounded-lg bg-white/70 dark:bg-black/30 text-xs space-y-0.5">
+              <div className="p-2 rounded-2xl bg-white/70 dark:bg-black/30 text-xs space-y-0.5">
                 <p className="font-bold text-gray-900 dark:text-white">
                   Client: {conflictWarning.clientName}
                 </p>
@@ -397,7 +397,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                   size="sm"
                   onClick={() => handleAssignCrew(true)}
                   disabled={submitting}
-                  className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg"
+                  className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-2xl"
                 >
                   Confirm Double Booking Anyway
                 </Button>
@@ -409,7 +409,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                     setSelectedUserId('');
                     setConflictWarning(null);
                   }}
-                  className="h-7 text-xs rounded-lg"
+                  className="h-7 text-xs rounded-2xl"
                 >
                   Choose Someone Else
                 </Button>
@@ -432,7 +432,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                   <select
                     value={selectedUserId}
                     onChange={(e) => handleSelectTeamMember(e.target.value)}
-                    className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-medium cursor-pointer"
+                    className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-2xl text-xs font-medium cursor-pointer"
                   >
                     <option value="">-- Choose Team Member --</option>
                     {teamAvailability.map((member) => (
@@ -469,7 +469,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                     key={role.label}
                     type="button"
                     onClick={() => setSelectedRole(role.label)}
-                    className={`p-2 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`p-2 rounded-2xl border text-left text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                       selectedRole === role.label
                         ? 'border-[#111827] bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white font-bold shadow-2xs'
                         : 'border-gray-200 hover:bg-gray-50 text-gray-700 dark:text-neutral-300'
@@ -550,7 +550,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
               variant="outline"
               size="sm"
               onClick={() => setModalOpen(false)}
-              className="text-xs h-8 rounded-xl"
+              className="text-xs h-8 rounded-2xl"
             >
               Cancel
             </Button>
@@ -559,7 +559,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
               size="sm"
               onClick={() => handleAssignCrew(false)}
               disabled={submitting}
-              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold h-8 px-4 rounded-xl shadow-xs cursor-pointer"
+              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold h-8 px-4 rounded-2xl shadow-xs cursor-pointer"
             >
               {submitting ? 'Assigning...' : 'Confirm Assignment'}
             </Button>

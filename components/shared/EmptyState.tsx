@@ -18,7 +18,7 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center bg-white dark:bg-[#14171d] rounded-xl border border-dashed border-gray-200 dark:border-neutral-800">
+    <div className="flex flex-col items-center justify-center p-8 text-center bg-white dark:bg-[#14171d] rounded-2xl border border-dashed border-gray-200 dark:border-neutral-800">
       <div className="w-12 h-12 rounded-full bg-gray-50 dark:bg-neutral-800 flex items-center justify-center mb-3">
         <Icon className="w-6 h-6 text-gray-400 dark:text-neutral-500" />
       </div>

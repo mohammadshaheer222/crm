@@ -53,6 +53,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         redirectToLogin(true);
         return;
       }
+      if (res.status === 403) {
+        const errJson = await res.json().catch(() => null);
+        if (errJson?.code === 'SUBSCRIPTION_EXPIRED') {
+          try {
+            localStorage.removeItem(CACHE_KEY);
+          } catch {}
+          setUser(null);
+          const params = new URLSearchParams();
+          if (errJson.studioName) params.set('studio', errJson.studioName);
+          if (errJson.name) params.set('name', errJson.name);
+          const q = params.toString();
+          window.location.href = q ? `/subscription-expired?${q}` : '/subscription-expired';
+          return;
+        }
+      }
       if (!res.ok) {
         // Do NOT redirect to login on 500 server error — prevents infinite redirect loops
         const errJson = await res.json().catch(() => null);

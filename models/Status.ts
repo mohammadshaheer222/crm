@@ -7,6 +7,7 @@ export interface IStatus extends Document {
   isDefault: boolean;
   isActive: boolean;
   whatsappMessage?: string;
+  tenantId?: string;
   createdAt: Date;
 }
 
@@ -18,11 +19,16 @@ const StatusSchema = new Schema<IStatus>(
     isDefault: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     whatsappMessage: { type: String, default: '', trim: true },
+    tenantId: { type: String, index: true },
   },
   { timestamps: true }
 );
 
 StatusSchema.index({ isActive: 1, order: 1 });
+
+if (mongoose.models.Status && !mongoose.models.Status.schema.path('tenantId')) {
+  delete mongoose.models.Status;
+}
 
 const Status: Model<IStatus> =
   mongoose.models.Status ||

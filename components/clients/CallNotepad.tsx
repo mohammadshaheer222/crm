@@ -258,7 +258,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
               type="button"
               size="sm"
               onClick={() => handleCreateNote('general', '')}
-              className="h-8 px-3 text-xs font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs gap-1.5 cursor-pointer"
+              className="h-8 px-3 text-xs font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Note</span>
@@ -272,7 +272,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notes..."
-              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-[#14171d] border border-gray-200 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-2xl bg-white dark:bg-[#14171d] border border-gray-200 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
             />
           </div>
         </div>
@@ -293,7 +293,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
                 <div
                   key={note.id}
                   onClick={() => setActiveNoteId(note.id)}
-                  className={`group relative p-3 rounded-xl transition-all cursor-pointer flex flex-col gap-1 ${
+                  className={`group relative p-3 rounded-2xl transition-all cursor-pointer flex flex-col gap-1 ${
                     isActive
                       ? 'bg-white dark:bg-[#1a1d24] shadow-xs border border-gray-200/80 dark:border-neutral-700 ring-1 ring-[#111827]/20'
                       : 'hover:bg-gray-100/70 dark:hover:bg-neutral-800/40 text-gray-600 dark:text-neutral-400 border border-transparent'
@@ -312,7 +312,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
                     <button
                       type="button"
                       onClick={(e) => handleDeleteNote(note.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-600 rounded-md transition-opacity"
+                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-600 rounded-2xl transition-opacity"
                       title="Delete note"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -353,7 +353,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
                   key={tmpl.name}
                   type="button"
                   onClick={() => handleApplyTemplate(tmpl)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-50 dark:bg-neutral-800 hover:bg-red-50 hover:text-[#111827] dark:hover:bg-red-950/30 text-gray-700 dark:text-neutral-300 border border-gray-200/60 dark:border-neutral-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-2xl text-[11px] font-semibold bg-gray-50 dark:bg-neutral-800 hover:bg-red-50 hover:text-[#111827] dark:hover:bg-red-950/30 text-gray-700 dark:text-neutral-300 border border-gray-200/60 dark:border-neutral-700 transition-colors cursor-pointer"
                 >
                   <Icon className="w-3 h-3 text-[#111827]" />
                   <span>+ {tmpl.name}</span>
@@ -388,7 +388,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
             <select
               value={activeNote?.category || 'general'}
               onChange={(e) => handleCategoryChange(e.target.value as StudioNote['category'])}
-              className="text-xs bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 font-semibold px-2.5 py-1 rounded-xl border border-gray-200 dark:border-neutral-700 focus:outline-hidden"
+              className="text-xs bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 font-semibold px-2.5 py-1 rounded-2xl border border-gray-200 dark:border-neutral-700 focus:outline-hidden"
             >
               <option value="call">Call Notes</option>
               <option value="checklist">Gear Checklist</option>
@@ -402,7 +402,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
               variant="outline"
               size="sm"
               onClick={handleCopy}
-              className="h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-xl cursor-pointer"
+              className="h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-2xl cursor-pointer"
             >
               {copied ? (
                 <>
@@ -423,7 +423,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
               variant="outline"
               size="sm"
               onClick={handleDownload}
-              className="h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-xl cursor-pointer"
+              className="h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-2xl cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-gray-500" />
               <span className="hidden sm:inline">Export</span>

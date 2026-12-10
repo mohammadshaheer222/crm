@@ -293,7 +293,7 @@ export default function LeadSettingsPage() {
               asChild
               variant="ghost"
               size="sm"
-              className="h-8 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 rounded-lg -ml-1"
+              className="h-8 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 rounded-2xl -ml-1"
             >
               <Link href="/clients">
                 <ArrowLeft className="w-4 h-4 mr-1" />
@@ -316,7 +316,7 @@ export default function LeadSettingsPage() {
               variant="outline"
               disabled={seedingStatuses}
               onClick={handleSeedDefaultStatuses}
-              className="flex items-center gap-1.5 rounded-xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 h-9 px-3 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-2xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 h-9 px-3 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
             >
               <RotateCcw className={`w-3.5 h-3.5 ${seedingStatuses ? 'animate-spin' : ''}`} />
               <span>{seedingStatuses ? 'Adding...' : 'Add Default Statuses'}</span>
@@ -324,7 +324,7 @@ export default function LeadSettingsPage() {
             <Button
               size="sm"
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-4 h-9 font-bold cursor-pointer"
+              className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs px-4 h-9 font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Stage</span>
@@ -360,7 +360,7 @@ export default function LeadSettingsPage() {
                 onDragStart={(e) => handleDragStart(e, index)}
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={(e) => handleDrop(e, index)}
-                className={`p-3.5 sm:p-4 rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`p-3.5 sm:p-4 rounded-2xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   draggedIndex === index
                     ? 'opacity-40 border-2 border-dashed border-[#111827] bg-red-50/20'
                     : 'bg-gray-50/80 hover:bg-gray-100/70 border border-gray-200/60 shadow-2xs'
@@ -369,7 +369,7 @@ export default function LeadSettingsPage() {
                 {/* Left: Drag Handle, Badge, Name, & Order */}
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 cursor-grab active:cursor-grabbing shrink-0"
+                    className="p-1.5 rounded-2xl text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 cursor-grab active:cursor-grabbing shrink-0"
                     title="Drag to reorder stage"
                   >
                     <GripVertical className="w-4 h-4" />
@@ -385,7 +385,7 @@ export default function LeadSettingsPage() {
                       <span className="font-extrabold text-sm text-gray-900 dark:text-white truncate">
                         {s.name}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-600">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-2xl bg-white border border-gray-200 text-gray-600">
                         Order #{index + 1}
                       </span>
                     </div>
@@ -413,7 +413,7 @@ export default function LeadSettingsPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleOpenEdit(s)}
-                      className="h-8 px-2.5 text-xs font-bold gap-1 rounded-xl border-gray-200 text-gray-700 hover:text-[#111827] cursor-pointer"
+                      className="h-8 px-2.5 text-xs font-bold gap-1 rounded-2xl border-gray-200 text-gray-700 hover:text-[#111827] cursor-pointer"
                       title="Edit stage & WhatsApp prefill"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -423,7 +423,7 @@ export default function LeadSettingsPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => setDeletingStatus(s)}
-                      className="h-8 px-2.5 text-xs font-bold gap-1 rounded-xl border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                      className="h-8 px-2.5 text-xs font-bold gap-1 rounded-2xl border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
                       title="Delete stage"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -456,13 +456,13 @@ export default function LeadSettingsPage() {
               placeholder="e.g. Drone Cinematography"
               value={newReqInput}
               onChange={(e) => setNewReqInput(e.target.value)}
-              className="h-9 text-xs w-48 sm:w-60 rounded-xl"
+              className="h-9 text-xs w-48 sm:w-60 rounded-2xl"
             />
             <Button
               type="submit"
               size="sm"
               disabled={reqSubmitting || !newReqInput.trim()}
-              className="h-9 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold gap-1 rounded-xl shadow-xs px-3.5 cursor-pointer shrink-0"
+              className="h-9 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold gap-1 rounded-2xl shadow-xs px-3.5 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -480,13 +480,13 @@ export default function LeadSettingsPage() {
             requirements.map((req) => (
               <div
                 key={req._id}
-                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 border border-gray-200/80 text-xs font-bold text-gray-800 dark:text-neutral-200 shadow-2xs transition-colors hover:border-gray-300"
+                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 border border-gray-200/80 text-xs font-bold text-gray-800 dark:text-neutral-200 shadow-2xs transition-colors hover:border-gray-300"
               >
                 <span>{req.name}</span>
                 <button
                   type="button"
                   onClick={() => handleDeleteRequirement(req._id, req.name)}
-                  className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                  className="p-1 rounded-2xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                   title={`Delete "${req.name}"`}
                 >
                   <Trash2 className="w-3.5 h-3.5 text-red-500" />
@@ -521,7 +521,7 @@ export default function LeadSettingsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="h-9 text-sm rounded-xl"
+                  className="h-9 text-sm rounded-2xl"
                 />
               </div>
 
@@ -560,7 +560,7 @@ export default function LeadSettingsPage() {
                     <button
                       type="button"
                       onClick={() => handleInsertVariable('{name}')}
-                      className="px-1.5 py-0.5 text-[10px] rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono font-bold cursor-pointer"
+                      className="px-1.5 py-0.5 text-[10px] rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono font-bold cursor-pointer"
                       title="Insert Client Name"
                     >
                       {'{name}'}
@@ -568,7 +568,7 @@ export default function LeadSettingsPage() {
                     <button
                       type="button"
                       onClick={() => handleInsertVariable('{date}')}
-                      className="px-1.5 py-0.5 text-[10px] rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono font-bold cursor-pointer"
+                      className="px-1.5 py-0.5 text-[10px] rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono font-bold cursor-pointer"
                       title="Insert Event Date"
                     >
                       {'{date}'}
@@ -582,14 +582,14 @@ export default function LeadSettingsPage() {
                   value={whatsappMessage}
                   onChange={(e) => setWhatsappMessage(e.target.value)}
                   placeholder="e.g. Hello {name}! 👋 Thank you for choosing our studio for your wedding on {date}..."
-                  className="text-xs sm:text-sm font-sans resize-none leading-relaxed rounded-xl"
+                  className="text-xs sm:text-sm font-sans resize-none leading-relaxed rounded-2xl"
                 />
                 <p className="text-[10px] text-gray-400 font-medium">
                   When opening WhatsApp for a lead in this stage, this message is automatically prefilled.
                 </p>
 
                 {whatsappMessage && (
-                  <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-700">
+                  <div className="mt-2 p-3 bg-gray-50 rounded-2xl border border-gray-200 text-xs text-gray-700">
                     <span className="text-[10px] font-bold text-emerald-700 block mb-1">
                       Live Preview (sample client):
                     </span>
@@ -608,7 +608,7 @@ export default function LeadSettingsPage() {
                 size="sm"
                 onClick={() => setModalOpen(false)}
                 disabled={submitting}
-                className="rounded-xl font-bold cursor-pointer"
+                className="rounded-2xl font-bold cursor-pointer"
               >
                 Cancel
               </Button>
@@ -616,7 +616,7 @@ export default function LeadSettingsPage() {
                 type="submit"
                 size="sm"
                 disabled={submitting}
-                className="bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs font-bold cursor-pointer"
+                className="bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs font-bold cursor-pointer"
               >
                 {submitting ? 'Saving...' : editingStatus ? 'Update Stage' : 'Create Stage'}
               </Button>

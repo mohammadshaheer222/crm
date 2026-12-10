@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, Plus, BookOpen, Trash2, Edit3, Printer } from 'lucide-react';
 import { PackageData, Client } from '@/types';
-import { DEFAULT_PACKAGE } from '@/lib/defaultPackage';
+import { DEFAULT_PACKAGE, PRESET_TEMPLATES } from '@/lib/defaultPackage';
 import { PackageBuilder } from '@/components/packages/PackageBuilder';
 import { Button } from '@/components/ui/button';
 import {
@@ -82,15 +82,20 @@ export default function PackagesPage() {
   return (
     <div className="space-y-6">
       {/* Saved Packages Ribbon (No-print) */}
-      <div className="no-print bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-xs animate-fade-up">
+      <div className="no-print bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-xs">
         {/* Mobile View: Clean Select Dropdown (NO horizontal scroll) */}
         <div className="flex sm:hidden items-center gap-2 w-full">
           <div className="flex-1 min-w-0">
             <Select
-              value={activePackage._id || 'default'}
+              value={
+                activePackage._id ||
+                PRESET_TEMPLATES.find((t) => t.data.title === activePackage.title)?.id ||
+                'default'
+              }
               onValueChange={(val) => {
-                if (val === 'default') {
-                  setActivePackage(DEFAULT_PACKAGE);
+                const preset = PRESET_TEMPLATES.find((t) => t.id === val);
+                if (preset) {
+                  setActivePackage(preset.data);
                 } else {
                   const found = packages.find((p) => p._id === val);
                   if (found) setActivePackage(found);
@@ -101,9 +106,11 @@ export default function PackagesPage() {
                 <SelectValue placeholder="Select template" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="default">
-                  Default Signature Proposal
-                </SelectItem>
+                {PRESET_TEMPLATES.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.label}
+                  </SelectItem>
+                ))}
                 {packages.map((p) => (
                   <SelectItem key={p._id} value={p._id!}>
                     {p.title}
@@ -132,7 +139,7 @@ export default function PackagesPage() {
             onClick={handleCreateNew}
             className="h-9 px-3 shrink-0 text-xs flex items-center gap-1 bg-white hover:bg-gray-50"
           >
-            <Plus className="w-3.5 h-3.5 text-[#111827]" />
+            <Plus className="w-3.5 h-3.5 text-[#2C8567]" />
             New
           </Button>
         </div>
@@ -141,18 +148,24 @@ export default function PackagesPage() {
         <div className="hidden sm:flex flex-row items-center justify-between gap-3 flex-wrap">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider shrink-0 mr-1">
-              Saved Templates:
+              Templates:
             </span>
 
-            <Button
-              size="sm"
-              variant={!activePackage._id ? 'default' : 'outline'}
-              onClick={() => setActivePackage(DEFAULT_PACKAGE)}
-              className="text-xs h-8 shrink-0"
-            >
-              <Sparkles className="w-3.5 h-3.5 mr-1" />
-              Default Signature
-            </Button>
+            {PRESET_TEMPLATES.map((preset) => {
+              const isSelected = !activePackage._id && activePackage.title === preset.data.title;
+              return (
+                <Button
+                  key={preset.id}
+                  size="sm"
+                  variant={isSelected ? 'default' : 'outline'}
+                  onClick={() => setActivePackage(preset.data)}
+                  className="text-xs h-8 shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1" />
+                  {preset.label}
+                </Button>
+              );
+            })}
 
             {packages.map((p) => (
               <div key={p._id} className="relative group shrink-0">
@@ -190,17 +203,15 @@ export default function PackagesPage() {
       </div>
 
       {/* Main Studio / Builder Component */}
-      <div className="animate-fade-up delay-75">
-        <PackageBuilder
-          key={activePackage._id || activePackage.title}
-          initialData={activePackage}
-          clients={clients}
-          onSaved={(saved) => {
-            setActivePackage(saved);
-            fetchPackagesAndClients(false, saved._id);
-          }}
-        />
-      </div>
+      <PackageBuilder
+        key={activePackage._id || activePackage.title}
+        initialData={activePackage}
+        clients={clients}
+        onSaved={(saved) => {
+          setActivePackage(saved);
+          fetchPackagesAndClients(false, saved._id);
+        }}
+      />
     </div>
   );
 }

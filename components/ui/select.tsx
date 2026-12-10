@@ -14,7 +14,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-10 sm:h-9 w-full items-center justify-between rounded-lg border border-gray-200 dark:border-neutral-800 bg-white dark:bg-[#101318] text-gray-900 dark:text-neutral-100 px-3 py-2 text-sm placeholder:text-gray-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-700',
+      'flex h-11 w-full items-center justify-between rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-[#101318] text-gray-900 dark:text-neutral-100 px-4 py-2.5 text-xs sm:text-sm data-[placeholder]:text-slate-400/90 dark:data-[placeholder]:text-neutral-500 data-[placeholder]:font-normal focus:outline-none focus:ring-2 focus:ring-[#111827] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-700',
       className
     )}
     {...props}
@@ -56,8 +56,8 @@ const SelectContent = React.forwardRef<
       ref={ref}
       className={cn(
         // base
-        'relative z-50 min-w-[8rem] overflow-hidden',
-        'rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#14171d] text-gray-900 dark:text-neutral-100 shadow-xl',
+        'relative z-[10000] min-w-[8rem] overflow-hidden',
+        'rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#14171d] text-gray-900 dark:text-neutral-100 shadow-xl',
         // animation via CSS class
         'dropdown-content',
         position === 'popper' && 'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
@@ -96,7 +96,7 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-default select-none items-center rounded-lg py-2 pl-3 pr-8 text-sm outline-none',
+      'relative flex w-full cursor-default select-none items-center rounded-2xl py-2 pl-3 pr-8 text-sm outline-none',
       'focus:bg-[#111827]/10 focus:text-[#111827] data-[state=checked]:text-[#111827] data-[state=checked]:font-semibold',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
       'transition-colors',

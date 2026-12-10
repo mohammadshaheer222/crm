@@ -20,7 +20,7 @@ export function NoteItem({ note, currentUser, onDelete }: NoteItemProps) {
     (currentUser?._id && authorId === currentUser._id);
 
   return (
-    <div className="flex gap-3 p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 hover:bg-gray-50 transition-colors group">
+    <div className="flex gap-3 p-3.5 rounded-2xl bg-gray-50/70 border border-gray-100 hover:bg-gray-50 transition-colors group">
       <Avatar className="h-7 w-7 mt-0.5">
         <AvatarFallback className="text-[10px] bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white font-semibold">
           {getInitials(authorName)}

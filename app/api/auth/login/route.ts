@@ -4,6 +4,8 @@ import User from '@/models/User';
 import { signToken } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
+import { evaluateSubscription } from '@/lib/subscription';
+import { resolveUserTenantId } from '@/lib/tenant';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -50,12 +52,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
+    // Check photographer's subscription status
+    let subEval = evaluateSubscription(user);
+    if (subEval.isValid && user.parentAdminId) {
+      const parentAdmin = await User.findById(user.parentAdminId).select('subscription role').lean();
+      if (parentAdmin) {
+        const parentEval = evaluateSubscription(parentAdmin);
+        if (parentEval.isExpired) {
+          subEval = parentEval;
+        }
+      }
+    }
+
+    if (subEval.isExpired) {
+      return NextResponse.json(
+        {
+          error: subEval.isSuspended
+            ? 'Your studio subscription has been suspended. Please contact the administrator.'
+            : 'Your 30-day free subscription has expired. Please contact the administrator to renew.',
+          code: 'SUBSCRIPTION_EXPIRED',
+          expiresAt: subEval.expiresAt,
+          studioName: user.studioName || undefined,
+          name: user.name,
+        },
+        { status: 403 }
+      );
+    }
+
+    const tenantId = resolveUserTenantId(user);
     const cleanNavItems = user.allowedNavItems ? Array.from(user.allowedNavItems).map(String) : [];
     const token = await signToken({
       userId: user._id.toString(),
       email: String(user.email),
       role: String(user.role),
       name: String(user.name),
+      tenantId,
       allowedNavItems: cleanNavItems,
     });
 
@@ -65,6 +96,10 @@ export async function POST(request: NextRequest) {
         name: user.name,
         email: user.email,
         role: user.role,
+        tenantId,
+        studioName: user.studioName,
+        specialty: user.specialty,
+        subscription: user.subscription,
         allowedNavItems: cleanNavItems,
       },
     });

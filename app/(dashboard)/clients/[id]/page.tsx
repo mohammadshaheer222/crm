@@ -416,7 +416,7 @@ export default function ClientProfilePage({
         <p className="text-xs text-gray-500">
           This client record may have been deleted or does not exist in your workspace.
         </p>
-        <Button asChild variant="outline" className="mt-2 text-xs rounded-xl">
+        <Button asChild variant="outline" className="mt-2 text-xs rounded-2xl">
           <Link href="/clients">Return to Leads</Link>
         </Button>
       </div>
@@ -457,7 +457,7 @@ export default function ClientProfilePage({
             variant="ghost"
             size="sm"
             onClick={() => router.push('/clients')}
-            className="h-8 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 rounded-lg flex items-center gap-1.5 cursor-pointer -ml-1"
+            className="h-8 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 rounded-2xl flex items-center gap-1.5 cursor-pointer -ml-1"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Leads</span>
@@ -483,15 +483,15 @@ export default function ClientProfilePage({
             </h1>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 bg-gray-50 dark:bg-neutral-800/60 p-1.5 sm:p-0 rounded-xl sm:bg-transparent">
+          <div className="flex items-center justify-between sm:justify-end gap-2 bg-gray-50 dark:bg-neutral-800/60 p-1.5 sm:p-0 rounded-2xl sm:bg-transparent">
             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider pl-1 sm:pl-0">
               Stage:
             </span>
             <Select value={currentStatusId} onValueChange={handleStatusChange}>
-              <SelectTrigger className="h-9 min-w-[140px] sm:w-[170px] bg-white sm:bg-gray-50 dark:bg-neutral-800 font-bold text-xs border border-gray-200/80 rounded-xl px-3 shadow-2xs">
+              <SelectTrigger className="h-9 min-w-[140px] sm:w-[170px] bg-white sm:bg-gray-50 dark:bg-neutral-800 font-bold text-xs border border-gray-200/80 rounded-2xl px-3 shadow-2xs">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="rounded-xl font-sans">
+              <SelectContent className="rounded-2xl font-sans">
                 {statuses.map((s) => (
                   <SelectItem key={s._id} value={s._id} className="text-xs font-semibold cursor-pointer">
                     <div className="flex items-center gap-2">
@@ -515,7 +515,7 @@ export default function ClientProfilePage({
               asChild
               variant="outline"
               size="sm"
-              className="h-10 px-3 sm:px-3.5 rounded-xl text-xs font-bold gap-1.5 border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shrink-0"
+              className="h-10 px-3 sm:px-3.5 rounded-2xl text-xs font-bold gap-1.5 border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shrink-0"
               title="Call Client"
             >
               <a href={`tel:${client.phone}`}>
@@ -530,7 +530,7 @@ export default function ClientProfilePage({
             variant="outline"
             size="sm"
             onClick={handleWhatsApp}
-            className="h-10 px-3 sm:px-4 rounded-xl text-xs font-bold gap-1.5 border-emerald-200 text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 flex-1 sm:flex-initial cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-2xl text-xs font-bold gap-1.5 border-emerald-200 text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 flex-1 sm:flex-initial cursor-pointer"
           >
             <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>WhatsApp</span>
@@ -541,7 +541,7 @@ export default function ClientProfilePage({
             variant="outline"
             size="sm"
             onClick={() => setInvoiceModalOpen(true)}
-            className="h-10 px-3 sm:px-4 rounded-xl text-xs font-bold gap-1.5 border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 flex-1 sm:flex-initial cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-2xl text-xs font-bold gap-1.5 border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 flex-1 sm:flex-initial cursor-pointer"
           >
             <FileText className="w-4 h-4 text-[#111827] dark:text-white shrink-0" />
             <span>Invoice</span>
@@ -560,7 +560,7 @@ export default function ClientProfilePage({
               setAdvanceInput(String(client.advancePaid || 0));
               setEditModalOpen(true);
             }}
-            className="h-10 px-3 sm:px-4 rounded-xl text-xs font-bold gap-1.5 bg-[var(--primary)] hover:opacity-90 text-white shadow-xs flex-1 sm:flex-initial cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-2xl text-xs font-bold gap-1.5 bg-[var(--primary)] hover:opacity-90 text-white shadow-xs flex-1 sm:flex-initial cursor-pointer"
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" />
             <span>Edit Details</span>
@@ -571,12 +571,12 @@ export default function ClientProfilePage({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-10 w-10 p-0 rounded-xl border-gray-200 text-gray-600 hover:text-gray-900 shrink-0 flex items-center justify-center cursor-pointer"
+                className="h-10 w-10 p-0 rounded-2xl border-gray-200 text-gray-600 hover:text-gray-900 shrink-0 flex items-center justify-center cursor-pointer"
               >
                 <MoreVertical className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 rounded-xl font-sans text-xs">
+            <DropdownMenuContent align="end" className="w-48 rounded-2xl font-sans text-xs">
               {typeof client.status === 'object' && client.status.name.toLowerCase() !== 'new' && (
                 <DropdownMenuItem onClick={handleMoveToNew} className="cursor-pointer">
                   <RotateCcw className="w-3.5 h-3.5 mr-2 text-amber-600" />
@@ -639,7 +639,7 @@ export default function ClientProfilePage({
               <div className="flex items-center gap-1">
                 <a
                   href={`tel:${client.phone}`}
-                  className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
+                  className="p-1.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
                   title="Call client"
                 >
                   <Phone className="w-3.5 h-3.5" />
@@ -647,7 +647,7 @@ export default function ClientProfilePage({
                 <button
                   type="button"
                   onClick={handleWhatsApp}
-                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
                   title="WhatsApp client"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -737,7 +737,7 @@ export default function ClientProfilePage({
           {client.requirements.map((req, i) => (
             <span
               key={i}
-              className="text-xs font-semibold text-gray-700 bg-gray-100 px-3 py-1 rounded-xl"
+              className="text-xs font-semibold text-gray-700 bg-gray-100 px-3 py-1 rounded-2xl"
             >
               {req}
             </span>
@@ -748,7 +748,7 @@ export default function ClientProfilePage({
       {/* 4. Client Live Portal Quick-Share Pill */}
       <div className="bg-white dark:bg-[#14171d] p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-up delay-100">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0">
             <Share2 className="w-4 h-4" />
           </div>
           <div>
@@ -767,7 +767,7 @@ export default function ClientProfilePage({
             variant="outline"
             size="sm"
             onClick={handleCopyPortalLink}
-            className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 border-gray-200 flex-1 sm:flex-initial"
+            className="h-8 px-3 rounded-2xl text-xs font-semibold gap-1.5 border-gray-200 flex-1 sm:flex-initial"
           >
             {portalCopied ? (
               <>
@@ -786,7 +786,7 @@ export default function ClientProfilePage({
             asChild
             variant="outline"
             size="sm"
-            className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 border-gray-200 flex-1 sm:flex-initial"
+            className="h-8 px-3 rounded-2xl text-xs font-semibold gap-1.5 border-gray-200 flex-1 sm:flex-initial"
           >
             <Link href={`/portal/${client._id}`} target="_blank">
               <ExternalLink className="w-3.5 h-3.5 text-gray-500" />
@@ -802,7 +802,7 @@ export default function ClientProfilePage({
           <TabsList className="bg-transparent p-0 grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-2 w-full h-auto">
             <TabsTrigger
               value="deliverables"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <Clock className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Milestones</span>
@@ -810,7 +810,7 @@ export default function ClientProfilePage({
 
             <TabsTrigger
               value="crew"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <Users className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Crew ({client.crew?.length || 0})</span>
@@ -818,7 +818,7 @@ export default function ClientProfilePage({
 
             <TabsTrigger
               value="payments"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <IndianRupee className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Payments</span>
@@ -826,7 +826,7 @@ export default function ClientProfilePage({
 
             <TabsTrigger
               value="notes"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Notes</span>
@@ -834,7 +834,7 @@ export default function ClientProfilePage({
 
             <TabsTrigger
               value="package"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <BookOpen className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Package</span>
@@ -842,7 +842,7 @@ export default function ClientProfilePage({
 
             <TabsTrigger
               value="activity"
-              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 text-[10px] sm:text-xs font-bold rounded-2xl data-[state=active]:bg-[#111827] dark:data-[state=active]:bg-white data-[state=active]:text-white dark:data-[state=active]:text-[#111827] data-[state=active]:shadow-xs transition-all cursor-pointer"
             >
               <History className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">Activity</span>
@@ -894,14 +894,14 @@ export default function ClientProfilePage({
                 rows={3}
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
-                className="text-xs sm:text-sm font-sans rounded-xl"
+                className="text-xs sm:text-sm font-sans rounded-2xl"
               />
               <div className="flex justify-end">
                 <Button
                   type="submit"
                   size="sm"
                   disabled={submittingNote || !newNote.trim()}
-                  className="bg-[var(--primary)] hover:opacity-90 text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
+                  className="bg-[var(--primary)] hover:opacity-90 text-white font-semibold text-xs rounded-2xl shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5 mr-1.5" />
                   {submittingNote ? 'Saving...' : 'Post Note'}
@@ -955,7 +955,7 @@ export default function ClientProfilePage({
                   size="sm"
                   disabled={extractingPdfClient}
                   onClick={() => clientPdfInputRef.current?.click()}
-                  className="text-xs font-semibold rounded-xl gap-1.5 cursor-pointer border-gray-200"
+                  className="text-xs font-semibold rounded-2xl gap-1.5 cursor-pointer border-gray-200"
                 >
                   {extractingPdfClient ? (
                     <>
@@ -975,7 +975,7 @@ export default function ClientProfilePage({
                     type="button"
                     size="sm"
                     onClick={() => setEditingPackage(true)}
-                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
                   >
                     <Edit2 className="w-3.5 h-3.5 mr-1" />
                     <span>Edit Scope</span>
@@ -991,7 +991,7 @@ export default function ClientProfilePage({
                   value={packageInput}
                   onChange={(e) => setPackageInput(e.target.value)}
                   placeholder="e.g. Traditional & Candid Photography, 2 Cinematographers, 1 Drone Pilot, 4K Wedding Teaser (60s), Extended Film (30min), Luxury Album 40 sheets..."
-                  className="text-xs sm:text-sm font-mono leading-relaxed rounded-xl"
+                  className="text-xs sm:text-sm font-mono leading-relaxed rounded-2xl"
                 />
                 <div className="flex justify-end gap-2">
                   <Button
@@ -1002,7 +1002,7 @@ export default function ClientProfilePage({
                       setEditingPackage(false);
                       setPackageInput(client.packageDetails || '');
                     }}
-                    className="text-xs rounded-xl"
+                    className="text-xs rounded-2xl"
                   >
                     Cancel
                   </Button>
@@ -1011,14 +1011,14 @@ export default function ClientProfilePage({
                     size="sm"
                     disabled={savingPackage}
                     onClick={handleSavePackage}
-                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
                   >
                     {savingPackage ? 'Saving...' : 'Save Scope'}
                   </Button>
                 </div>
               </div>
             ) : client.packageDetails ? (
-              <div className="p-4 bg-gray-50 dark:bg-neutral-800 rounded-xl whitespace-pre-wrap text-xs sm:text-sm text-gray-700 dark:text-neutral-200 font-mono leading-relaxed">
+              <div className="p-4 bg-gray-50 dark:bg-neutral-800 rounded-2xl whitespace-pre-wrap text-xs sm:text-sm text-gray-700 dark:text-neutral-200 font-mono leading-relaxed">
                 {client.packageDetails}
               </div>
             ) : (
@@ -1030,7 +1030,7 @@ export default function ClientProfilePage({
                   variant="outline"
                   size="sm"
                   onClick={() => setEditingPackage(true)}
-                  className="text-xs font-semibold rounded-xl"
+                  className="text-xs font-semibold rounded-2xl"
                 >
                   + Add Package Scope
                 </Button>
@@ -1116,7 +1116,7 @@ export default function ClientProfilePage({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder="e.g. Rahul & Sneha"
-                className="h-9 text-xs rounded-xl"
+                className="h-9 text-xs rounded-2xl"
                 required
               />
             </div>
@@ -1128,7 +1128,7 @@ export default function ClientProfilePage({
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   placeholder="Phone number..."
-                  className="h-9 text-xs font-mono rounded-xl"
+                  className="h-9 text-xs font-mono rounded-2xl"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1140,7 +1140,7 @@ export default function ClientProfilePage({
                   required
                   value={dateInput}
                   onChange={(e) => setDateInput(e.target.value)}
-                  className="h-9 text-xs rounded-xl"
+                  className="h-9 text-xs rounded-2xl"
                 />
               </div>
             </div>
@@ -1149,10 +1149,10 @@ export default function ClientProfilePage({
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700">District (Kerala)</label>
                 <Select value={districtInput} onValueChange={setDistrictInput}>
-                  <SelectTrigger className="h-9 text-xs rounded-xl">
+                  <SelectTrigger className="h-9 text-xs rounded-2xl">
                     <SelectValue placeholder="Select District" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl max-h-48">
+                  <SelectContent className="rounded-2xl max-h-48">
                     {ALL_DISTRICT_OPTIONS.map((d) => (
                       <SelectItem key={d.value} value={d.value} className="text-xs">
                         {d.label}
@@ -1167,7 +1167,7 @@ export default function ClientProfilePage({
                   value={locationInput}
                   onChange={(e) => setLocationInput(e.target.value)}
                   placeholder="e.g. Lulu Grand Hall"
-                  className="h-9 text-xs rounded-xl"
+                  className="h-9 text-xs rounded-2xl"
                 />
               </div>
             </div>
@@ -1180,7 +1180,7 @@ export default function ClientProfilePage({
                   value={priceInput}
                   onChange={(e) => setPriceInput(e.target.value)}
                   placeholder="0"
-                  className="h-9 text-xs font-mono font-bold rounded-xl"
+                  className="h-9 text-xs font-mono font-bold rounded-2xl"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1190,7 +1190,7 @@ export default function ClientProfilePage({
                   value={advanceInput}
                   onChange={(e) => setAdvanceInput(e.target.value)}
                   placeholder="0"
-                  className="h-9 text-xs font-mono rounded-xl"
+                  className="h-9 text-xs font-mono rounded-2xl"
                 />
               </div>
             </div>
@@ -1201,7 +1201,7 @@ export default function ClientProfilePage({
                 variant="outline"
                 size="sm"
                 onClick={() => setEditModalOpen(false)}
-                className="text-xs rounded-xl"
+                className="text-xs rounded-2xl"
               >
                 Cancel
               </Button>
@@ -1209,7 +1209,7 @@ export default function ClientProfilePage({
                 type="submit"
                 size="sm"
                 disabled={savingEdit}
-                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
               </Button>

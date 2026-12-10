@@ -42,7 +42,7 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [leadsExpanded, setLeadsExpanded] = useState(true);
 
   const isActive = (href: string) => {
@@ -51,8 +51,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   };
 
   const visibleNavItems = navItems.filter((item) => {
-    if (!user) return true;
-    if (user.role === 'admin') return true;
+    if (!user) return false;
+    if (item.href === '/team' && user.role !== 'admin') return false;
     if (user.allowedNavItems && Array.isArray(user.allowedNavItems) && user.allowedNavItems.length > 0) {
       return user.allowedNavItems.includes(item.href);
     }
@@ -88,7 +88,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           </Link>
           <button
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+            className="lg:hidden p-1.5 rounded-2xl hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -96,6 +96,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Navigation List — Titles 100% matched to inner content */}
         <nav className="flex-1 px-4 py-5 space-y-1 overflow-y-auto modal-scroll">
+          {loading && !user && (
+            <div className="space-y-2 px-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-9 rounded-2xl bg-gray-100 dark:bg-neutral-800/70 animate-pulse"
+                />
+              ))}
+            </div>
+          )}
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -111,7 +121,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                       onClose();
                     }}
                     className={cn(
-                      'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all group',
+                      'flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all group',
                       active
                         ? 'bg-[#111827] dark:bg-white text-white dark:text-[#111827] shadow-xs font-bold'
                         : 'text-gray-600 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800/60 hover:text-gray-900 dark:hover:text-white'
@@ -140,7 +150,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                         href="/clients/settings"
                         onClick={onClose}
                         className={cn(
-                          'flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors',
+                          'flex items-center gap-2.5 py-1.5 px-2.5 rounded-2xl text-xs font-medium transition-colors',
                           isLeadSettingsActive
                             ? 'text-[#111827] dark:text-white font-bold bg-gray-100 dark:bg-neutral-800'
                             : 'text-gray-500 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800/50'
@@ -161,7 +171,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 href={item.href}
                 onClick={onClose}
                 className={cn(
-                  'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all group',
+                  'flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all group',
                   active
                     ? 'bg-[var(--primary)] text-white font-semibold shadow-xs'
                     : 'text-gray-600 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800/60 hover:text-gray-900 dark:hover:text-white'
@@ -189,7 +199,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* User profile / Logout footer */}
         <div className="p-3 border-t border-gray-100 dark:border-neutral-800">
-          <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50/80 dark:bg-neutral-900/60">
+          <div className="flex items-center justify-between p-2 rounded-2xl bg-gray-50/80 dark:bg-neutral-900/60">
             <div className="flex items-center gap-2.5 min-w-0">
               <Avatar className="h-8 w-8 rounded-full border border-gray-200 dark:border-neutral-700">
                 <AvatarFallback suppressHydrationWarning className="text-xs font-bold bg-[#111827] text-white">
@@ -208,7 +218,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             <button
               onClick={() => logout()}
               title="Sign Out"
-              className="p-1.5 text-gray-400 hover:text-[#111827] hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
+              className="p-1.5 text-gray-400 hover:text-[#111827] hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-2xl transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>

@@ -50,7 +50,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
           asChild
           variant="ghost"
           size="sm"
-          className="text-xs text-gray-500 hover:text-[#111827] rounded-xl font-bold h-8 px-2.5 self-start sm:self-auto cursor-pointer"
+          className="text-xs text-gray-500 hover:text-[#111827] rounded-2xl font-bold h-8 px-2.5 self-start sm:self-auto cursor-pointer"
         >
           <Link href="/clients/settings" className="flex items-center gap-1">
             <span>Manage Stages</span>
@@ -62,7 +62,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
       {/* 3 Simple Average Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {/* Average 1: Average Package / Shoot Value */}
-        <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Average Shoot Value
@@ -74,13 +74,13 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
               Per booked client project
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
             <IndianRupee className="w-5 h-5" />
           </div>
         </div>
 
         {/* Average 2: Average Advance Deposit */}
-        <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Average Advance Paid
@@ -92,13 +92,13 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
               Initial confirmation deposit
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shrink-0 shadow-xs">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
         {/* Average 3: Active Booking Rate */}
-        <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Booking Success Rate
@@ -110,7 +110,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
               Leads active or booked
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
             <TrendingUp className="w-5 h-5" />
           </div>
         </div>
@@ -120,7 +120,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
       <div className="p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" />
             </div>
             <div>
@@ -178,14 +178,14 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
                     <Link
                       key={s._id}
                       href={`/clients?status=${encodeURIComponent(s.name)}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white dark:bg-neutral-800/90 border border-gray-200/80 dark:border-neutral-700/80 text-gray-700 dark:text-neutral-300 hover:border-gray-300 dark:hover:border-neutral-600 transition-all shadow-2xs group cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-2xl text-[11px] font-semibold bg-white dark:bg-neutral-800/90 border border-gray-200/80 dark:border-neutral-700/80 text-gray-700 dark:text-neutral-300 hover:border-gray-300 dark:hover:border-neutral-600 transition-all shadow-2xs group cursor-pointer"
                     >
                       <span
                         className="w-2 h-2 rounded-full shrink-0 shadow-xs ring-2 ring-white dark:ring-neutral-800"
                         style={{ backgroundColor: color }}
                       />
                       <span className="font-bold text-gray-900 dark:text-white">{s.name}</span>
-                      <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-md bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300">
+                      <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-2xl bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300">
                         {s.count} ({s.percentage}%)
                       </span>
                     </Link>
@@ -196,8 +196,8 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
         </div>
       </div>
 
-      {/* Grid of Stage Breakdown Cards with Count & Averages */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Horizontally Scrollable Stage Breakdown Cards */}
+      <div className="flex items-stretch gap-3 overflow-x-auto visible-horizontal-scrollbar pb-2">
         {breakdown.map((stage) => {
           const color = stage.color || '#111827';
 
@@ -205,7 +205,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
             <Link
               key={stage._id}
               href={`/clients?status=${encodeURIComponent(stage.name)}`}
-              className="p-3 rounded-xl border border-gray-100 dark:border-neutral-800/80 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between group cursor-pointer"
+              className="min-w-[170px] sm:min-w-[185px] shrink-0 p-3 rounded-2xl border border-gray-100 dark:border-neutral-800/80 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between group cursor-pointer"
             >
               <div>
                 <div className="flex items-center gap-1.5 mb-1">

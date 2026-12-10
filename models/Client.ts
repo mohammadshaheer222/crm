@@ -76,6 +76,7 @@ export interface IClient extends Document {
   statusHistory: IStatusHistory[];
   createdBy: mongoose.Types.ObjectId;
   assignedTo?: mongoose.Types.ObjectId;
+  tenantId?: string;
   isArchived: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -167,6 +168,7 @@ const ClientSchema = new Schema<IClient>(
     statusHistory: [StatusHistorySchema],
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: false },
     assignedTo: { type: Schema.Types.ObjectId, ref: 'User' },
+    tenantId: { type: String, index: true },
     isArchived: { type: Boolean, default: false },
   },
   { timestamps: true }
@@ -178,6 +180,12 @@ ClientSchema.index({ createdAt: -1 });
 ClientSchema.index({ isArchived: 1 });
 ClientSchema.index({ isArchived: 1, createdAt: -1 });
 ClientSchema.index({ isArchived: 1, status: 1, createdAt: -1 });
+ClientSchema.index({ tenantId: 1, isArchived: 1, createdAt: -1 });
+ClientSchema.index({ tenantId: 1, isArchived: 1, status: 1, createdAt: -1 });
+
+if (mongoose.models.Client && !mongoose.models.Client.schema.path('tenantId')) {
+  delete mongoose.models.Client;
+}
 
 const Client: Model<IClient> =
   mongoose.models.Client ||

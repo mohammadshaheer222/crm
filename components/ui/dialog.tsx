@@ -16,7 +16,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-[9998] bg-black/60 backdrop-blur-xs modal-overlay',
+      'fixed inset-0 z-[9998] bg-black/60 backdrop-blur-xs overflow-y-auto overflow-x-hidden p-3 sm:p-6 flex flex-col modal-overlay modal-scroll',
       className
     )}
     {...props}
@@ -30,41 +30,37 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        // Positioning — NO translate utilities here; translation lives in the keyframes
-        'fixed left-[50%] top-[50%] z-[9999]',
-        // Size — generous width
-        'w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] overflow-y-auto overscroll-contain modal-scroll',
-        // Visual
-        'bg-white dark:bg-[#14171d] border border-gray-100 dark:border-neutral-800/80 text-gray-900 dark:text-neutral-100 shadow-2xl',
-        // Layout
-        'grid gap-4 p-5 sm:p-6',
-        // Animation (handles translate internally)
-        'modal-content',
-        className
-      )}
-      {...props}
-    >
-      {children}
-
-      {/* Close button — subtle X in top-right */}
-      <DialogPrimitive.Close
+    <DialogOverlay>
+      <DialogPrimitive.Content
+        ref={ref}
         className={cn(
-          'absolute right-3.5 top-3.5 z-10',
-          'w-7 h-7 rounded-full flex items-center justify-center',
-          'text-gray-400 dark:text-neutral-400 bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 hover:text-gray-700 dark:hover:text-white',
-          'transition-all duration-150',
-          'focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-1',
-          'disabled:pointer-events-none',
+          'relative z-[9999] m-auto',
+          'w-full max-w-xl min-w-0',
+          'rounded-2xl bg-white dark:bg-[#14171d] border border-gray-100 dark:border-neutral-800/80 text-gray-900 dark:text-neutral-100 shadow-2xl',
+          'grid gap-4 p-4 sm:p-6',
+          'modal-content',
+          className
         )}
+        {...props}
       >
-        <X className="h-3.5 w-3.5" />
-        <span className="sr-only">Close</span>
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
+        {children}
+
+        {/* Close button — subtle X in top-right */}
+        <DialogPrimitive.Close
+          className={cn(
+            'absolute right-3.5 top-3.5 z-10',
+            'w-7 h-7 rounded-full flex items-center justify-center',
+            'text-gray-400 dark:text-neutral-400 bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 hover:text-gray-700 dark:hover:text-white',
+            'transition-all duration-150',
+            'focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-1',
+            'disabled:pointer-events-none',
+          )}
+        >
+          <X className="h-3.5 w-3.5" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogOverlay>
   </DialogPortal>
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;

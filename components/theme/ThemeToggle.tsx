@@ -27,7 +27,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
     // Placeholder during SSR to prevent layout shift
     return (
       <div
-        className={`w-9 h-9 rounded-xl border border-gray-200/80 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 flex items-center justify-center text-gray-400 ${className}`}
+        className={`w-9 h-9 rounded-2xl border border-gray-200/80 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 flex items-center justify-center text-gray-400 ${className}`}
         aria-hidden="true"
       >
         <div className="w-4 h-4 rounded-full bg-gray-200 dark:bg-neutral-800 animate-pulse" />
@@ -41,7 +41,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className={`w-9 h-9 rounded-xl border border-gray-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-gray-50 dark:hover:bg-neutral-800 text-gray-600 dark:text-gray-300 flex items-center justify-center transition-all shadow-xs group focus:outline-hidden ${className}`}
+            className={`w-9 h-9 rounded-2xl border border-gray-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-gray-50 dark:hover:bg-neutral-800 text-gray-600 dark:text-gray-300 flex items-center justify-center transition-all shadow-xs group focus:outline-hidden ${className}`}
             title="Select Theme"
             aria-label="Theme options"
           >
@@ -58,7 +58,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
         >
           <DropdownMenuItem
             onClick={() => setTheme('light')}
-            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
+            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-2xl cursor-pointer ${
               theme === 'light'
                 ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
@@ -73,7 +73,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
 
           <DropdownMenuItem
             onClick={() => setTheme('dark')}
-            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
+            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-2xl cursor-pointer ${
               theme === 'dark'
                 ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
@@ -88,7 +88,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
 
           <DropdownMenuItem
             onClick={() => setTheme('system')}
-            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
+            className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-2xl cursor-pointer ${
               theme === 'system'
                 ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
@@ -110,7 +110,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
     <button
       type="button"
       onClick={toggleTheme}
-      className={`relative p-2 rounded-xl border border-gray-200/80 dark:border-neutral-800 bg-white/90 dark:bg-neutral-900/90 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-200 transition-all duration-200 shadow-2xs hover:shadow-xs group focus:outline-hidden ${className}`}
+      className={`relative p-2 rounded-2xl border border-gray-200/80 dark:border-neutral-800 bg-white/90 dark:bg-neutral-900/90 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-gray-200 transition-all duration-200 shadow-2xs hover:shadow-xs group focus:outline-hidden ${className}`}
       title={resolvedTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       aria-label="Toggle theme"
     >

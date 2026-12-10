@@ -3,28 +3,34 @@ import { connectDB } from '@/lib/db';
 import Client from '@/models/Client';
 import User from '@/models/User';
 import { requireAuth } from '@/lib/apiMiddleware';
+import { getTenantId } from '@/lib/tenant';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
 export async function GET(request: NextRequest, context: RouteContext) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   try {
     await connectDB();
     const { id } = await context.params;
 
-    const client = await Client.findById(id).lean();
+    const client = await Client.findOne({ _id: id, tenantId }).lean();
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 });
     }
 
     const shootDate = client.date || (client.dates && client.dates[0]) || '';
 
-    // Fetch all active team members
-    const teamUsers = await User.find({ isActive: true })
+    // Fetch all active team members belonging to this studio tenant
+    const teamUsers = await User.find({
+      isActive: true,
+      role: { $ne: 'superadmin' },
+      $or: [{ _id: tenantId }, { parentAdminId: tenantId }],
+    })
       .select('_id name email role phone')
       .lean();
 
@@ -32,9 +38,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const teamAvailability = [];
 
     if (shootDate) {
-      // Find all OTHER clients on the same date
+      // Find all OTHER clients in this tenant on the same date
       const overlappingClients = await Client.find({
         _id: { $ne: client._id },
+        tenantId,
         isArchived: false,
         $or: [{ date: shootDate }, { dates: shootDate }],
       })

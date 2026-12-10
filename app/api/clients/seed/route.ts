@@ -9,6 +9,7 @@ import { invalidateCache } from '@/lib/serverCache';
 import { generateId } from '@/lib/utils';
 import { DEFAULT_DELIVERABLE_MILESTONES, createDefaultInstallments } from '@/types';
 import { ensureDefaultStatuses } from '@/lib/defaultStatuses';
+import { getTenantId } from '@/lib/tenant';
 
 const FEW_SAMPLE_LEADS = [
   {
@@ -83,9 +84,9 @@ const FEW_SAMPLE_LEADS = [
   },
 ];
 
-async function seedFewSampleLeads(userId?: string) {
+async function seedFewSampleLeads(tenantId: string, userId?: string) {
   await connectDB();
-  const statuses = await ensureDefaultStatuses();
+  const statuses = await ensureDefaultStatuses(tenantId);
   if (!statuses || statuses.length === 0) {
     throw new Error('No statuses available to attach leads');
   }
@@ -130,6 +131,7 @@ async function seedFewSampleLeads(userId?: string) {
         },
       ],
       createdBy: userId || undefined,
+      tenantId,
       isArchived: false,
     };
   });
@@ -142,6 +144,7 @@ async function seedFewSampleLeads(userId?: string) {
       await Activity.create({
         clientId: c._id,
         userId,
+        tenantId,
         action: 'client_created',
         description: `Sample lead "${c.name}" added`,
       }).catch(() => null);
@@ -157,7 +160,7 @@ export async function GET(request: NextRequest) {
   if (error) return error;
 
   try {
-    const clients = await seedFewSampleLeads(user?.userId);
+    const clients = await seedFewSampleLeads(getTenantId(user), user?.userId);
     return NextResponse.json({
       success: true,
       message: `Added ${clients.length} sample leads.`,
@@ -174,7 +177,7 @@ export async function POST(request: NextRequest) {
   if (error) return error;
 
   try {
-    const clients = await seedFewSampleLeads(user?.userId);
+    const clients = await seedFewSampleLeads(getTenantId(user), user?.userId);
     return NextResponse.json({
       success: true,
       message: `Added ${clients.length} sample leads.`,

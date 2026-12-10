@@ -269,7 +269,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 type="button"
                 onClick={handleLoadStandardMilestones}
                 disabled={saving}
-                className="text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer h-9 px-4"
+                className="text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer h-9 px-4"
               >
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                 <span>Load Standard 6 Milestones</span>
@@ -279,7 +279,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 type="button"
                 variant="outline"
                 onClick={handleOpenCreate}
-                className="text-xs font-semibold rounded-xl border-gray-200 cursor-pointer h-9 px-4"
+                className="text-xs font-semibold rounded-2xl border-gray-200 cursor-pointer h-9 px-4"
               >
                 <Plus className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
                 <span>Add Custom Deliverable</span>
@@ -294,7 +294,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
+                  <span className="p-1.5 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
                     <Clock className="w-4 h-4" />
                   </span>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -308,12 +308,12 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
 
               <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
                 {shootDate && isShootPast && (
-                  <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-xl">
+                  <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-2xl">
                     {daysElapsed} {daysElapsed === 1 ? 'day' : 'days'} elapsed
                   </span>
                 )}
 
-                <div className="text-xs font-bold text-gray-700 bg-gray-100 px-3 py-1 rounded-xl">
+                <div className="text-xs font-bold text-gray-700 bg-gray-100 px-3 py-1 rounded-2xl">
                   {completedCount}/{totalCount} Done ({progressPercent}%)
                 </div>
 
@@ -322,7 +322,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                     type="button"
                     size="sm"
                     onClick={handleOpenCreate}
-                    className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
+                    className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
                     <span>Add Milestone</span>
@@ -359,7 +359,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 shrink-0">
+                        <span className="p-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 shrink-0">
                           {icon}
                         </span>
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
@@ -396,7 +396,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(milestone)}
-                          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-2xl transition-colors cursor-pointer"
                           title="Edit milestone"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -404,7 +404,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         <button
                           type="button"
                           onClick={() => handleDeleteMilestone(milestone.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-colors cursor-pointer"
                           title="Delete milestone"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -415,11 +415,11 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-gray-100 dark:border-neutral-800">
                     {!readOnly && (
-                      <div className="grid grid-cols-3 bg-gray-100 dark:bg-neutral-800 p-1 rounded-xl text-xs font-semibold w-full sm:w-72 shrink-0">
+                      <div className="grid grid-cols-3 bg-gray-100 dark:bg-neutral-800 p-1 rounded-2xl text-xs font-semibold w-full sm:w-72 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleStatusChange(milestone.id, 'pending')}
-                          className={`py-1.5 px-2 rounded-lg transition-all text-center cursor-pointer ${
+                          className={`py-1.5 px-2 rounded-2xl transition-all text-center cursor-pointer ${
                             milestone.status === 'pending'
                               ? 'bg-white dark:bg-neutral-900 text-gray-900 dark:text-white shadow-xs font-bold'
                               : 'text-gray-500 hover:text-gray-900'
@@ -430,7 +430,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         <button
                           type="button"
                           onClick={() => handleStatusChange(milestone.id, 'in-progress')}
-                          className={`py-1.5 px-2 rounded-lg transition-all text-center cursor-pointer ${
+                          className={`py-1.5 px-2 rounded-2xl transition-all text-center cursor-pointer ${
                             milestone.status === 'in-progress'
                               ? 'bg-blue-600 text-white shadow-xs font-bold'
                               : 'text-gray-500 hover:text-gray-900'
@@ -441,7 +441,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         <button
                           type="button"
                           onClick={() => handleStatusChange(milestone.id, 'completed')}
-                          className={`py-1.5 px-2 rounded-lg transition-all text-center cursor-pointer ${
+                          className={`py-1.5 px-2 rounded-2xl transition-all text-center cursor-pointer ${
                             milestone.status === 'completed'
                               ? 'bg-emerald-600 text-white shadow-xs font-bold'
                               : 'text-gray-500 hover:text-gray-900'
@@ -462,7 +462,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                             setEditingLinkId(milestone.id);
                             setLinkInput(milestone.link || '');
                           }}
-                          className="h-8 px-3 text-xs font-semibold rounded-xl border-gray-200 cursor-pointer"
+                          className="h-8 px-3 text-xs font-semibold rounded-2xl border-gray-200 cursor-pointer"
                         >
                           <LinkIcon className="w-3.5 h-3.5 mr-1 text-gray-500" />
                           <span>{milestone.link ? 'Edit Link' : 'Add Link'}</span>
@@ -475,7 +475,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                           variant="outline"
                           size="sm"
                           onClick={() => handleNotifyClient(milestone)}
-                          className="h-8 px-3 text-xs font-semibold text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100/70 border-emerald-200 rounded-xl cursor-pointer"
+                          className="h-8 px-3 text-xs font-semibold text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100/70 border-emerald-200 rounded-2xl cursor-pointer"
                         >
                           <MessageCircle className="w-3.5 h-3.5 mr-1 text-emerald-600" />
                           <span>Notify Client</span>
@@ -490,7 +490,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         placeholder="Paste Google Drive, Pixieset, or gallery URL..."
                         value={linkInput}
                         onChange={(e) => setLinkInput(e.target.value)}
-                        className="h-8 text-xs flex-1 rounded-xl"
+                        className="h-8 text-xs flex-1 rounded-2xl"
                       />
                       <div className="flex items-center gap-2 justify-end">
                         <Button
@@ -498,7 +498,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                           variant="ghost"
                           size="sm"
                           onClick={() => setEditingLinkId(null)}
-                          className="h-8 text-xs rounded-xl"
+                          className="h-8 text-xs rounded-2xl"
                         >
                           Cancel
                         </Button>
@@ -506,7 +506,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                           type="button"
                           size="sm"
                           onClick={() => handleSaveLink(milestone.id)}
-                          className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl cursor-pointer"
+                          className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl cursor-pointer"
                         >
                           Save Link
                         </Button>
@@ -536,7 +536,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder="e.g. Wedding Film Final Cut & Color Grade"
-                className="h-9 text-xs rounded-xl"
+                className="h-9 text-xs rounded-2xl"
                 required
               />
             </div>
@@ -549,7 +549,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 value={targetDaysInput}
                 onChange={(e) => setTargetDaysInput(e.target.value)}
                 placeholder="e.g. 35"
-                className="h-9 text-xs font-mono rounded-xl"
+                className="h-9 text-xs font-mono rounded-2xl"
                 required
               />
             </div>
@@ -561,7 +561,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 value={descriptionInput}
                 onChange={(e) => setDescriptionInput(e.target.value)}
                 placeholder="Details of the deliverable and client instructions..."
-                className="text-xs rounded-xl"
+                className="text-xs rounded-2xl"
               />
             </div>
 
@@ -571,14 +571,14 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 variant="outline"
                 size="sm"
                 onClick={() => setModalOpen(false)}
-                className="text-xs rounded-xl"
+                className="text-xs rounded-2xl"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
               >
                 {editingMilestoneId ? 'Save Changes' : 'Add Milestone'}
               </Button>

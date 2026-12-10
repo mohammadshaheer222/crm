@@ -172,7 +172,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               {currentMonthShootsCount} <span className="text-xs font-normal text-gray-400">Booked</span>
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0 border border-gray-200/80 dark:border-neutral-700/80 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0 border border-gray-200/80 dark:border-neutral-700/80 shadow-xs">
             <CalendarIcon className="w-5 h-5 text-[#111827]" />
           </div>
         </div>
@@ -205,7 +205,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             </p>
           </div>
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-xs ${
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-xs ${
               currentMonthConflictsCount > 0
                 ? 'bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border-amber-300'
                 : 'bg-gray-50 dark:bg-neutral-800 text-gray-400 border-gray-100 dark:border-neutral-700'
@@ -225,7 +225,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               {events.length} <span className="text-xs font-normal text-gray-400">Total</span>
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 flex items-center justify-center shrink-0 border border-gray-100 dark:border-neutral-700 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 flex items-center justify-center shrink-0 border border-gray-100 dark:border-neutral-700 shadow-xs">
             <CalendarDays className="w-5 h-5 text-[#111827]" />
           </div>
         </div>
@@ -240,7 +240,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white tracking-tight min-w-[160px]">
               {monthLabel}
             </h2>
-            <div className="flex items-center gap-1 bg-gray-50 dark:bg-neutral-800/80 p-1 rounded-xl border border-gray-200/80 dark:border-neutral-700">
+            <div className="flex items-center gap-1 bg-gray-50 dark:bg-neutral-800/80 p-1 rounded-2xl border border-gray-200/80 dark:border-neutral-700">
               <Button
                 variant="ghost"
                 size="icon"
@@ -288,7 +288,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             <button
               type="button"
               onClick={() => setFilterConflictsOnly((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
                 filterConflictsOnly
                   ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
                   : 'bg-white dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:border-gray-300'
@@ -299,11 +299,11 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             </button>
 
             {/* View Switcher: Grid vs Agenda List */}
-            <div className="inline-flex p-0.5 rounded-xl bg-gray-100 dark:bg-neutral-800 border border-gray-200/80 dark:border-neutral-700 text-xs">
+            <div className="inline-flex p-0.5 rounded-2xl bg-gray-100 dark:bg-neutral-800 border border-gray-200/80 dark:border-neutral-700 text-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`p-1.5 rounded-2xl transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-[#111827] text-white shadow-xs font-bold'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
@@ -315,7 +315,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               <button
                 type="button"
                 onClick={() => setViewMode('timeline')}
-                className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`p-1.5 rounded-2xl transition-all cursor-pointer ${
                   viewMode === 'timeline'
                     ? 'bg-[#111827] text-white shadow-xs font-bold'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
@@ -333,7 +333,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                 setAddModalOpen(true);
               }}
               size="sm"
-              className="h-8 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer"
+              className="h-8 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-2xl shadow-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Book Shoot</span>
@@ -367,7 +367,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               {Array.from({ length: firstDayOfMonth }).map((_, i) => (
                 <div
                   key={`empty-${i}`}
-                  className="min-h-[64px] sm:min-h-[115px] p-1.5 rounded-xl bg-gray-50/40 dark:bg-neutral-900/20 border border-transparent opacity-30 select-none"
+                  className="min-h-[64px] sm:min-h-[115px] p-1.5 rounded-2xl bg-gray-50/40 dark:bg-neutral-900/20 border border-transparent opacity-30 select-none"
                 />
               ))}
 
@@ -383,7 +383,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                   return (
                     <div
                       key={dateStr}
-                      className="min-h-[64px] sm:min-h-[115px] p-1.5 rounded-xl border border-gray-100/60 dark:border-neutral-800/40 bg-gray-50/20 opacity-20 flex items-start"
+                      className="min-h-[64px] sm:min-h-[115px] p-1.5 rounded-2xl border border-gray-100/60 dark:border-neutral-800/40 bg-gray-50/20 opacity-20 flex items-start"
                     >
                       <span className="text-xs text-gray-400">{dayNum}</span>
                     </div>
@@ -394,7 +394,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                   <div
                     key={dateStr}
                     onClick={() => handleOpenDay(dateStr)}
-                    className={`group relative min-h-[64px] sm:min-h-[115px] p-1.5 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`group relative min-h-[64px] sm:min-h-[115px] p-1.5 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
                       hasConflict
                         ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 hover:border-amber-400 hover:shadow-md'
                         : isToday
@@ -456,7 +456,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         return (
                           <div
                             key={shoot._id}
-                            className="p-1 px-1.5 rounded-md text-[11px] font-semibold truncate flex items-center gap-1.5 border border-gray-200/80 dark:border-neutral-800 bg-gray-50/80 dark:bg-neutral-800/60 text-gray-900 dark:text-white"
+                            className="p-1 px-1.5 rounded-2xl text-[11px] font-semibold truncate flex items-center gap-1.5 border border-gray-200/80 dark:border-neutral-800 bg-gray-50/80 dark:bg-neutral-800/60 text-gray-900 dark:text-white"
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -519,7 +519,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                       className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                     >
                       <div className="flex items-start sm:items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/40 border border-gray-200/80 dark:border-neutral-700/80 text-[#111827] flex flex-col items-center justify-center shrink-0 shadow-xs">
+                        <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-gray-200/80 dark:border-neutral-700/80 text-[#111827] flex flex-col items-center justify-center shrink-0 shadow-xs">
                           <span className="text-[10px] font-bold uppercase leading-none">
                             {event.date
                               ? new Date(event.date).toLocaleDateString('en-IN', { month: 'short' })
@@ -574,14 +574,14 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                               variant="outline"
                               size="sm"
                               onClick={() => openWhatsApp(event.phone!)}
-                              className="h-8 text-xs gap-1.5 text-emerald-700 border-emerald-200/80 hover:bg-emerald-50 rounded-xl cursor-pointer"
+                              className="h-8 text-xs gap-1.5 text-emerald-700 border-emerald-200/80 hover:bg-emerald-50 rounded-2xl cursor-pointer"
                             >
                               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                               <span>WhatsApp</span>
                             </Button>
                             <a
                               href={`tel:${event.phone}`}
-                              className="h-8 px-2.5 inline-flex items-center justify-center text-xs gap-1 text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded-xl"
+                              className="h-8 px-2.5 inline-flex items-center justify-center text-xs gap-1 text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded-2xl"
                             >
                               <Phone className="w-3.5 h-3.5" />
                               <span>Call</span>
@@ -591,7 +591,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         <Link href={`/clients/${event._id}`}>
                           <Button
                             size="sm"
-                            className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
+                            className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer"
                           >
                             <span>Open Lead</span>
                             <ArrowUpRight className="w-3 h-3 ml-1" />
@@ -624,7 +624,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               setAddModalOpen(true);
             }}
             size="sm"
-            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-2xl shadow-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             <span>Add Event</span>
@@ -640,7 +640,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             {currentMonthEvents.map((shoot) => (
               <div
                 key={shoot._id}
-                className="p-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group"
+                className="p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -672,7 +672,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                       <button
                         type="button"
                         onClick={() => openWhatsApp(shoot.phone!)}
-                        className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                        className="p-1.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
                         title="WhatsApp"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -729,7 +729,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
           <div className="flex-1 min-h-0 overflow-y-auto modal-scroll p-4 sm:p-6 space-y-3">
             {/* Conflict Alert Banner if >= 2 shoots */}
             {selectedDayShoots.length >= 2 && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold text-amber-900 dark:text-amber-200">
@@ -755,7 +755,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     if (d) handleBookOnDate(d);
                   }}
                   size="sm"
-                  className="mt-3 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-xl cursor-pointer"
+                  className="mt-3 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-2xl cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   Book Shoot on this Date
@@ -765,7 +765,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               selectedDayShoots.map((shoot) => (
                 <div
                   key={shoot._id}
-                  className="p-3.5 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#161922] hover:border-gray-200 dark:hover:border-neutral-700 transition-all shadow-xs space-y-2"
+                  className="p-3.5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#161922] hover:border-gray-200 dark:hover:border-neutral-700 transition-all shadow-xs space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -789,7 +789,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         variant="outline"
                         size="sm"
                         onClick={() => openWhatsApp(shoot.phone!)}
-                        className="h-7 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-lg px-2.5 cursor-pointer"
+                        className="h-7 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-2xl px-2.5 cursor-pointer"
                       >
                         <MessageCircle className="w-3 h-3 mr-1" />
                         WhatsApp
@@ -801,7 +801,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     >
                       <Button
                         size="sm"
-                        className="h-7 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-lg cursor-pointer"
+                        className="h-7 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-2xl cursor-pointer"
                       >
                         <Eye className="w-3 h-3 mr-1" />
                         View Lead
@@ -819,7 +819,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               variant="outline"
               size="sm"
               onClick={() => setSelectedDayDate(null)}
-              className="text-xs rounded-xl cursor-pointer"
+              className="text-xs rounded-2xl cursor-pointer"
             >
               Close
             </Button>
@@ -832,7 +832,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                   setSelectedDayDate(null);
                   if (d) handleBookOnDate(d);
                 }}
-                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold rounded-xl shadow-xs cursor-pointer"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold rounded-2xl shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 Add Another Shoot

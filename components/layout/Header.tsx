@@ -29,6 +29,24 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
 
   const userName = user?.name || 'John Kuy';
 
+  const tierBadge = (() => {
+    const sub = user?.subscription;
+    if (!user) return null;
+    if (!sub || sub.plan === 'unlimited' || !sub.expiresAt) {
+      return {
+        label: 'Unlimited',
+        isWarning: false,
+      };
+    }
+    const diff = new Date(sub.expiresAt).getTime() - Date.now();
+    const days = diff <= 0 ? 0 : Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
+    const planLabel = sub.plan === 'pro' ? 'Pro' : 'Free Trial';
+    return {
+      label: `${planLabel}: ${days}d left`,
+      isWarning: days <= 5,
+    };
+  })();
+
   const fetchNotifications = async () => {
     try {
       setLoadingNotifications(true);
@@ -55,7 +73,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
         <div className="flex items-center gap-3">
           <button
             onClick={onOpenMobileNav}
-            className="lg:hidden p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-500 dark:text-gray-400 transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-2xl hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-500 dark:text-gray-400 transition-colors cursor-pointer"
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" />
@@ -64,6 +82,19 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
 
         {/* Right: Notifications, User Greeting & Avatar */}
         <div className="flex items-center gap-2 sm:gap-4">
+          {tierBadge && (
+            <div
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 ${
+                tierBadge.isWarning
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50'
+              }`}
+              title="Account subscription tier and remaining days"
+            >
+              <Clock className="w-3 h-3 shrink-0" />
+              <span className="whitespace-nowrap">{tierBadge.label}</span>
+            </div>
+          )}
 
           {/* Functional Notification Bell with Dropdown */}
           <DropdownMenu onOpenChange={(open) => {
@@ -75,7 +106,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="p-2 text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-neutral-800 rounded-xl transition-colors relative cursor-pointer"
+                className="p-2 text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-neutral-800 rounded-2xl transition-colors relative cursor-pointer"
                 title="Notifications"
               >
                 <Bell className="w-4 h-4" />
@@ -103,7 +134,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
                   </div>
                 ) : (
                   notifications.map((n) => (
-                    <div key={n._id} className="p-2.5 hover:bg-gray-50 dark:hover:bg-neutral-800/50 rounded-xl transition-colors">
+                    <div key={n._id} className="p-2.5 hover:bg-gray-50 dark:hover:bg-neutral-800/50 rounded-2xl transition-colors">
                       <p className="text-xs font-medium text-gray-800 dark:text-neutral-200 line-clamp-2">
                         {n.description}
                       </p>

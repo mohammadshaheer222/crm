@@ -81,7 +81,7 @@ export function ClientFilters({
           placeholder="Search leads..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-8.5 h-9 bg-white dark:bg-[#14171d] rounded-xl border-gray-200/90 dark:border-neutral-800 shadow-2xs text-xs text-gray-800 dark:text-neutral-200 focus:border-[#111827] w-full"
+          className="pl-8.5 h-9 bg-white dark:bg-[#14171d] rounded-2xl border-gray-200/90 dark:border-neutral-800 shadow-2xs text-xs text-gray-800 dark:text-neutral-200 focus:border-[#111827] w-full"
         />
       </div>
 
@@ -93,7 +93,7 @@ export function ClientFilters({
           <button
             type="button"
             onClick={() => setStatusDropdownOpen((prev) => !prev)}
-            className="h-9 px-3 w-full sm:w-auto rounded-xl border border-gray-200/80 dark:border-neutral-800 bg-white dark:bg-[#14171d] hover:bg-gray-50 dark:hover:bg-neutral-800 text-xs font-semibold text-gray-700 dark:text-neutral-200 shadow-xs inline-flex items-center justify-between gap-1.5 transition-all cursor-pointer"
+            className="h-9 px-3 w-full sm:w-auto rounded-2xl border border-gray-200/80 dark:border-neutral-800 bg-white dark:bg-[#14171d] hover:bg-gray-50 dark:hover:bg-neutral-800 text-xs font-semibold text-gray-700 dark:text-neutral-200 shadow-xs inline-flex items-center justify-between gap-1.5 transition-all cursor-pointer"
           >
             <span className="truncate max-w-[90px] sm:max-w-none">
               {selectedStatusIds.length === 0
@@ -129,7 +129,7 @@ export function ClientFilters({
                     onStatusChange('all');
                     setStatusDropdownOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-all ${
                     selectedStatusIds.length === 0
                       ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white font-bold'
                       : 'text-gray-700 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800'
@@ -146,7 +146,7 @@ export function ClientFilters({
                       key={s._id}
                       type="button"
                       onClick={() => toggleStatus(s._id)}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-all ${
                         isChecked
                           ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white font-bold'
                           : 'text-gray-700 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800'
@@ -170,10 +170,10 @@ export function ClientFilters({
 
         {/* Sort Selector */}
         <Select value={sort} onValueChange={onSortChange}>
-          <SelectTrigger className="w-[100px] sm:w-[120px] h-9 bg-white dark:bg-[#14171d] text-gray-700 dark:text-neutral-200 text-xs rounded-xl border-gray-200/90 dark:border-neutral-800 shadow-2xs font-semibold">
+          <SelectTrigger className="w-[100px] sm:w-[120px] h-9 bg-white dark:bg-[#14171d] text-gray-700 dark:text-neutral-200 text-xs rounded-2xl border-gray-200/90 dark:border-neutral-800 shadow-2xs font-semibold">
             <SelectValue placeholder="Sort" />
           </SelectTrigger>
-          <SelectContent className="rounded-xl font-sans">
+          <SelectContent className="rounded-2xl font-sans">
             <SelectItem value="newest" className="text-xs">Newest</SelectItem>
             <SelectItem value="oldest" className="text-xs">Oldest</SelectItem>
             <SelectItem value="updated" className="text-xs">Recent</SelectItem>

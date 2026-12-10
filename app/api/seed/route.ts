@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import Status from '@/models/Status';
 import { requireAdmin } from '@/lib/apiMiddleware';
+import { verifyToken } from '@/lib/auth';
+import { getTenantId } from '@/lib/tenant';
 import { handleApiError } from '@/lib/apiError';
-import { DEFAULT_STATUSES } from '@/lib/defaultStatuses';
+import { DEFAULT_STATUSES, ensureDefaultStatuses } from '@/lib/defaultStatuses';
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,9 +13,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const force = searchParams.get('force') === 'true';
 
-    const count = await Status.countDocuments();
+    const token = request.cookies.get('auth-token')?.value;
+    const authUser = token ? await verifyToken(token) : null;
+    const tenantId = authUser ? getTenantId(authUser) : undefined;
+    const filter = tenantId ? { tenantId } : {};
+
+    const count = await Status.countDocuments(filter);
     if (count === 0) {
-      await Status.insertMany(DEFAULT_STATUSES);
+      await ensureDefaultStatuses(tenantId);
       return NextResponse.json({ message: 'Statuses seeded successfully', seeded: true });
     }
 
@@ -24,13 +31,14 @@ export async function GET(request: NextRequest) {
 
       for (const def of DEFAULT_STATUSES) {
         await Status.findOneAndUpdate(
-          { name: def.name },
-          { 
-            $set: { 
+          { ...filter, name: def.name },
+          {
+            $set: {
+              ...(tenantId ? { tenantId } : {}),
               color: def.color,
               order: def.order,
-              whatsappMessage: def.whatsappMessage 
-            } 
+              whatsappMessage: def.whatsappMessage,
+            },
           },
           { upsert: true }
         );

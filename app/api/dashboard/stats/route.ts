@@ -4,12 +4,13 @@ import Client from '@/models/Client';
 import Status from '@/models/Status';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { getCached, setCached } from '@/lib/serverCache';
-
-const CACHE_KEY = 'dashboard:stats';
+import { getTenantId } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
+  const CACHE_KEY = `dashboard:stats:${tenantId}`;
 
   try {
     // 1. Instant response from in-memory cache if available (sub-millisecond)
@@ -27,13 +28,13 @@ export async function GET(request: NextRequest) {
 
     const [statuses, totalClients, archivedClients, revenueAgg, statusCountsAgg] =
       await Promise.all([
-        Status.find({ isActive: { $ne: false } })
+        Status.find({ tenantId, isActive: { $ne: false } })
           .sort({ order: 1 })
           .lean(),
-        Client.countDocuments({ isArchived: false }),
-        Client.countDocuments({ isArchived: true }),
+        Client.countDocuments({ tenantId, isArchived: false }),
+        Client.countDocuments({ tenantId, isArchived: true }),
         Client.aggregate([
-          { $match: { isArchived: false } },
+          { $match: { tenantId, isArchived: false } },
           {
             $group: {
               _id: null,
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
           },
         ]),
         Client.aggregate([
-          { $match: { isArchived: false } },
+          { $match: { tenantId, isArchived: false } },
           {
             $group: {
               _id: '$status',

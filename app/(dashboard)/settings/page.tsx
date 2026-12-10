@@ -193,14 +193,14 @@ export default function SettingsPage() {
                 : 'border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 hover:bg-gray-50/60 dark:hover:bg-neutral-800/60'
             }`}
           >
-            <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-amber-50 text-amber-600 shrink-0">
               <Sun className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="font-extrabold text-xs text-gray-900 dark:text-white">Light Mode</span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md">Default</span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-2xl">Default</span>
                 </div>
                 {activeTheme === 'light' && <Check className="w-4 h-4 text-[var(--primary)]" />}
               </div>
@@ -217,7 +217,7 @@ export default function SettingsPage() {
                 : 'border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 hover:bg-gray-50/60 dark:hover:bg-neutral-800/60'
             }`}
           >
-            <div className="p-2.5 rounded-xl bg-neutral-800 text-amber-400 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-neutral-800 text-amber-400 shrink-0">
               <Moon className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
@@ -238,7 +238,7 @@ export default function SettingsPage() {
                 : 'border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 hover:bg-gray-50/60 dark:hover:bg-neutral-800/60'
             }`}
           >
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-blue-50 text-blue-600 shrink-0">
               <Laptop className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
@@ -259,7 +259,7 @@ export default function SettingsPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center shadow-xs text-white transition-colors duration-300"
+                className="w-8 h-8 rounded-2xl flex items-center justify-center shadow-xs text-white transition-colors duration-300"
                 style={{ backgroundColor: primaryColor }}
               >
                 <Palette className="w-4 h-4" />
@@ -290,7 +290,7 @@ export default function SettingsPage() {
             variant="outline"
             size="sm"
             onClick={resetBrandColors}
-            className="h-9 px-3.5 text-xs font-bold gap-2 rounded-xl border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 cursor-pointer self-start sm:self-auto shrink-0 shadow-2xs transition-all hover:bg-gray-50 dark:hover:bg-neutral-800"
+            className="h-9 px-3.5 text-xs font-bold gap-2 rounded-2xl border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 cursor-pointer self-start sm:self-auto shrink-0 shadow-2xs transition-all hover:bg-gray-50 dark:hover:bg-neutral-800"
           >
             <RotateCcw className="w-3.5 h-3.5 text-gray-500" />
             <span>Reset to Emerald (#17AA5C)</span>
@@ -318,7 +318,7 @@ export default function SettingsPage() {
                   key={theme.id}
                   type="button"
                   onClick={() => applyBrandTheme(theme)}
-                  className={`p-3 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 cursor-pointer card-hover ${
+                  className={`p-3 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 cursor-pointer card-hover ${
                     isActive
                       ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/20 bg-white dark:bg-neutral-800 shadow-xs'
                       : 'border-gray-200/70 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-900/40 hover:bg-white dark:hover:bg-neutral-800 hover:border-gray-300 dark:hover:border-neutral-700'
@@ -339,7 +339,7 @@ export default function SettingsPage() {
                     {isActive ? (
                       <Check className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
                     ) : (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-neutral-800 text-gray-500 dark:text-neutral-400">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-gray-500 dark:text-neutral-400">
                         {theme.badge}
                       </span>
                     )}
@@ -372,11 +372,11 @@ export default function SettingsPage() {
               </div>
 
               {/* Direct Hex input & Native Color Trigger */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-[#14171d] p-1 rounded-xl border border-gray-200 dark:border-neutral-700 shadow-2xs">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#14171d] p-1 rounded-2xl border border-gray-200 dark:border-neutral-700 shadow-2xs">
                 {/* Native Color Picker Trigger */}
                 <div className="relative group shrink-0">
                   <div
-                    className="w-7 h-7 rounded-lg shadow-2xs border border-black/10 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-105"
+                    className="w-7 h-7 rounded-2xl shadow-2xs border border-black/10 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-105"
                     style={{ backgroundColor: primaryColor }}
                     title="Click to pick custom color"
                   >
@@ -409,7 +409,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => copyHex(primaryColor, 'Primary Accent')}
-                  className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                  className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
                   title="Copy Hex"
                 >
                   {copiedKey === primaryColor ? (
@@ -431,7 +431,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setPrimaryColor(s.hex)}
                     title={s.name}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                    className={`w-9 h-9 rounded-2xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[var(--primary)] ring-offset-2 dark:ring-offset-neutral-900 scale-110 shadow-sm'
                         : 'hover:scale-105 opacity-90 hover:opacity-100'
@@ -456,11 +456,11 @@ export default function SettingsPage() {
               </div>
 
               {/* Direct Hex input & Native Color Trigger */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-[#14171d] p-1 rounded-xl border border-gray-200 dark:border-neutral-700 shadow-2xs">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#14171d] p-1 rounded-2xl border border-gray-200 dark:border-neutral-700 shadow-2xs">
                 {/* Native Color Picker Trigger */}
                 <div className="relative group shrink-0">
                   <div
-                    className="w-7 h-7 rounded-lg shadow-2xs border border-black/10 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-105"
+                    className="w-7 h-7 rounded-2xl shadow-2xs border border-black/10 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-105"
                     style={{ backgroundColor: secondaryColor }}
                     title="Click to pick custom color"
                   >
@@ -493,7 +493,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => copyHex(secondaryColor, 'Secondary Tone')}
-                  className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                  className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
                   title="Copy Hex"
                 >
                   {copiedKey === secondaryColor ? (
@@ -515,7 +515,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setSecondaryColor(s.hex)}
                     title={s.name}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                    className={`w-9 h-9 rounded-2xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[var(--primary)] ring-offset-2 dark:ring-offset-neutral-900 scale-110 shadow-sm'
                         : 'hover:scale-105 opacity-90 hover:opacity-100'
@@ -586,7 +586,7 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
               <button
                 type="button"
-                className="h-9 px-4 rounded-xl text-xs font-bold text-white shadow-xs flex items-center gap-1.5 transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                className="h-9 px-4 rounded-2xl text-xs font-bold text-white shadow-xs flex items-center gap-1.5 transition-all hover:opacity-90 active:scale-95 cursor-pointer"
                 style={{ backgroundColor: primaryColor }}
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -595,7 +595,7 @@ export default function SettingsPage() {
 
               <button
                 type="button"
-                className="h-9 px-4 rounded-xl text-xs font-bold text-white shadow-xs flex items-center gap-1.5 transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                className="h-9 px-4 rounded-2xl text-xs font-bold text-white shadow-xs flex items-center gap-1.5 transition-all hover:opacity-90 active:scale-95 cursor-pointer"
                 style={{ backgroundColor: secondaryColor }}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -624,14 +624,14 @@ export default function SettingsPage() {
           <Button
             onClick={handleDownloadBackup}
             disabled={downloadingBackup || user?.role !== 'admin'}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-4 py-2 text-xs font-bold shrink-0 cursor-pointer"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs px-4 py-2 text-xs font-bold shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{downloadingBackup ? 'Exporting...' : 'Download Client Backup'}</span>
           </Button>
         </div>
 
-        <div className="p-4 rounded-xl bg-gray-50 dark:bg-neutral-800/60 text-xs text-gray-600 dark:text-neutral-400 space-y-1.5 border border-gray-100 dark:border-neutral-800">
+        <div className="p-4 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 text-xs text-gray-600 dark:text-neutral-400 space-y-1.5 border border-gray-100 dark:border-neutral-800">
           <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-neutral-200">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Client Data Protection & Offline Access</span>

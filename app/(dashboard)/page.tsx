@@ -33,7 +33,7 @@ export default function DashboardPage() {
 
   // If user does not have permission to view Home, redirect immediately (admins always have access)
   const allowed = user?.allowedNavItems;
-  const isHomeBlocked = Boolean(user && user.role !== 'admin' && Array.isArray(allowed) && allowed.length > 0 && !allowed.includes('/'));
+  const isHomeBlocked = Boolean(user && Array.isArray(allowed) && allowed.length > 0 && !allowed.includes('/'));
 
   useEffect(() => {
     if (isHomeBlocked && allowed) {
@@ -69,7 +69,7 @@ export default function DashboardPage() {
           <Button
             size="sm"
             onClick={() => setAddClientOpen(true)}
-            className="flex items-center gap-1.5 sm:gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-3 sm:px-4 h-8 sm:h-9 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs px-3 sm:px-4 h-8 sm:h-9 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             <span>Add Lead</span>
@@ -150,7 +150,7 @@ export default function DashboardPage() {
               asChild
               variant="ghost"
               size="sm"
-              className="text-xs text-gray-500 hover:text-[#111827] rounded-xl font-bold h-8 px-2.5"
+              className="text-xs text-gray-500 hover:text-[#111827] rounded-2xl font-bold h-8 px-2.5"
             >
               <Link href="/activity" className="flex items-center gap-1">
                 <span>View All</span>
@@ -169,7 +169,7 @@ export default function DashboardPage() {
                 {activities.map((act) => (
                   <div
                     key={act._id}
-                    className="py-3 px-2 flex items-start justify-between gap-3 text-sm hover:bg-gray-50/70 rounded-xl transition-all"
+                    className="py-3 px-2 flex items-start justify-between gap-3 text-sm hover:bg-gray-50/70 rounded-2xl transition-all"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-gray-900 dark:text-white truncate text-xs sm:text-sm">

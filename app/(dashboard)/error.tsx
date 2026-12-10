@@ -32,7 +32,7 @@ export default function DashboardError({
             An unexpected error occurred while loading this view. Your studio records and bookings are safe.
           </p>
           {error?.digest && (
-            <p className="text-[10px] font-mono text-gray-400 dark:text-neutral-500 bg-gray-50 dark:bg-neutral-800 px-2 py-1 rounded-md inline-block">
+            <p className="text-[10px] font-mono text-gray-400 dark:text-neutral-500 bg-gray-50 dark:bg-neutral-800 px-2 py-1 rounded-2xl inline-block">
               Ref ID: {error.digest}
             </p>
           )}
@@ -41,7 +41,7 @@ export default function DashboardError({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
           <Button
             onClick={() => reset()}
-            className="w-full sm:w-auto bg-[#141414] hover:bg-black text-white rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs"
+            className="w-full sm:w-auto bg-[#141414] hover:bg-black text-white rounded-2xl px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#111827]" />
             <span>Try Again</span>
@@ -50,7 +50,7 @@ export default function DashboardError({
           <Button
             asChild
             variant="outline"
-            className="w-full sm:w-auto rounded-xl px-4 py-2 text-xs font-semibold border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800"
+            className="w-full sm:w-auto rounded-2xl px-4 py-2 text-xs font-semibold border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800"
           >
             <Link href="/" className="flex items-center justify-center gap-1.5">
               <Home className="w-3.5 h-3.5 text-gray-400" />

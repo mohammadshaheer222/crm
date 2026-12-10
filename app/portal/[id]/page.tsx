@@ -114,7 +114,7 @@ export default function ClientPortalPage({
                 'Hi! I am inquiring about my personalized client portal link.'
               )
             }
-            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs rounded-xl shadow-xs gap-1.5 h-10 w-full font-bold cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs rounded-2xl shadow-xs gap-1.5 h-10 w-full font-bold cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Chat with Studio Team</span>
@@ -176,7 +176,7 @@ export default function ClientPortalPage({
                 `Hi! Inquiring about our wedding shoot project (${data.name}).`
               )
             }
-            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs gap-1.5 h-9 px-3.5 rounded-xl shadow-xs font-bold cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs gap-1.5 h-9 px-3.5 rounded-2xl shadow-xs font-bold cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>Chat with Studio</span>
@@ -204,12 +204,12 @@ export default function ClientPortalPage({
           </div>
 
           <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 flex-wrap pt-1">
-            <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-xl shadow-2xs">
+            <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-2xl shadow-2xs">
               <Calendar className="w-4 h-4 text-[var(--primary)]" />
               <span>{formattedDate}</span>
             </span>
             {data.location && (
-              <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-xl shadow-2xs">
+              <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-2xl shadow-2xs">
                 <MapPin className="w-4 h-4 text-[var(--primary)]" />
                 <span>{data.location}</span>
               </span>
@@ -307,7 +307,7 @@ export default function ClientPortalPage({
                       href={m.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold shadow-xs shrink-0 transition-opacity w-full sm:w-auto"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold shadow-xs shrink-0 transition-opacity w-full sm:w-auto"
                     >
                       <span>View & Download</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -344,15 +344,15 @@ export default function ClientPortalPage({
                   setSelectedInstallment(null);
                   setInvoiceModalOpen(true);
                 }}
-                className="h-8 text-xs font-bold gap-1.5 rounded-xl border-gray-300 hover:bg-gray-50 cursor-pointer"
+                className="h-8 text-xs font-bold gap-1.5 rounded-2xl border-gray-300 hover:bg-gray-50 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5 text-[#111827]" />
                 <span>Invoice / Receipt</span>
               </Button>
-              <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800">
+              <span className="px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-800">
                 Paid: ₹{totalCollected.toLocaleString('en-IN')}
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
+              <span className="px-3 py-1.5 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
                 Balance: ₹{remainingBalance.toLocaleString('en-IN')}
               </span>
             </div>

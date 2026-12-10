@@ -3,13 +3,16 @@ import { connectDB } from '@/lib/db';
 import Package from '@/models/Package';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
+import { getTenantId } from '@/lib/tenant';
+import { invalidateCache } from '@/lib/serverCache';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -18,8 +21,9 @@ export async function GET(
 
   try {
     await connectDB();
-    const pkg = await Package.findById(id).lean();
+    const pkg = await Package.findOne({ _id: id, tenantId }).lean();
     if (!pkg) return NextResponse.json({ error: 'Package not found' }, { status: 404 });
+    invalidateCache(`packages:list:${tenantId}`);
     return NextResponse.json({ data: pkg });
   } catch (err: unknown) {
     return handleApiError(err, 'Failed to fetch package');
@@ -30,8 +34,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -46,13 +51,14 @@ export async function PATCH(
     delete body.createdAt;
     delete body.updatedAt;
 
-    const pkg = await Package.findByIdAndUpdate(
-      id,
+    const pkg = await Package.findOneAndUpdate(
+      { _id: id, tenantId },
       { $set: body },
       { new: true, returnDocument: 'after' }
     ).lean();
 
     if (!pkg) return NextResponse.json({ error: 'Package not found' }, { status: 404 });
+    invalidateCache(`packages:list:${tenantId}`);
     return NextResponse.json({ data: pkg });
   } catch (err: unknown) {
     return handleApiError(err, 'Failed to update package');
@@ -63,8 +69,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -73,8 +80,9 @@ export async function DELETE(
 
   try {
     await connectDB();
-    const pkg = await Package.findByIdAndDelete(id);
+    const pkg = await Package.findOneAndDelete({ _id: id, tenantId });
     if (!pkg) return NextResponse.json({ error: 'Package not found' }, { status: 404 });
+    invalidateCache(`packages:list:${tenantId}`);
     return NextResponse.json({ message: 'Package deleted' });
   } catch (err: unknown) {
     return handleApiError(err, 'Failed to delete package');

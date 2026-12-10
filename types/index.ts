@@ -1,9 +1,23 @@
+export interface UserSubscription {
+  plan: 'free_trial' | 'pro' | 'unlimited' | 'expired';
+  status: 'active' | 'expired' | 'suspended';
+  startDate?: string;
+  expiresAt?: string | null;
+  trialDays?: number;
+}
+
 export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'admin' | 'staff';
+  role: 'superadmin' | 'admin' | 'staff';
   isActive: boolean;
+  studioName?: string;
+  specialty?: string;
+  phone?: string;
+  city?: string;
+  parentAdminId?: string;
+  subscription?: UserSubscription;
   allowedNavItems?: string[];
   createdAt: string;
   updatedAt: string;
@@ -308,6 +322,7 @@ export interface BookletPageItem {
 export interface PackageData {
   _id?: string;
   title: string;
+  designVariant?: 'signature' | 'editorial-split' | 'minimal-grid';
   clientId?: string;
   clientName?: string;
   coverImage: string;

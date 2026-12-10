@@ -5,6 +5,7 @@ import Client from '@/models/Client';
 import Activity from '@/models/Activity';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
+import { getTenantId } from '@/lib/tenant';
 
 export async function POST(
   request: NextRequest,
@@ -12,6 +13,7 @@ export async function POST(
 ) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -34,7 +36,7 @@ export async function POST(
       );
     }
 
-    const client = await Client.findById(id);
+    const client = await Client.findOne({ _id: id, tenantId });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
     client.notes.push({
@@ -49,6 +51,7 @@ export async function POST(
     await Activity.create({
       clientId: client._id,
       userId: user!.userId,
+      tenantId,
       action: 'note_added',
       description: 'Note added to client',
     });

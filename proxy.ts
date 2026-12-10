@@ -20,6 +20,35 @@ export async function proxy(request: NextRequest) {
     const token = request.cookies.get('auth-token')?.value;
     const user = token ? await verifyToken(token) : null;
 
+    // Super Admin routes (/admin & /admin/login)
+    if (pathname.startsWith('/admin')) {
+      const adminToken = request.cookies.get('admin-token')?.value;
+      const adminUser = adminToken ? await verifyToken(adminToken) : null;
+      const isSuperAdmin = adminUser && adminUser.role === 'superadmin';
+      const isAdminLogin = pathname === '/admin/login' || pathname.startsWith('/admin/login/');
+
+      if (isAdminLogin) {
+        if (isSuperAdmin && !search.includes('logout=true')) {
+          return NextResponse.redirect(new URL('/admin', request.url));
+        }
+        return NextResponse.next();
+      }
+
+      if (!isSuperAdmin) {
+        const adminLoginUrl = new URL('/admin/login', request.url);
+        if (adminToken) {
+          adminLoginUrl.searchParams.set('expired', 'true');
+        }
+        const response = NextResponse.redirect(adminLoginUrl);
+        if (adminToken) {
+          response.cookies.delete('admin-token');
+        }
+        return response;
+      }
+
+      return NextResponse.next();
+    }
+
     // Check if path is protected (dashboard routes + root)
     const isRoot = pathname === '/';
     const isProtected =

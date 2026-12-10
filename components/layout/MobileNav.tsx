@@ -26,8 +26,7 @@ export default function MobileNav() {
   };
 
   const visibleTabs = tabs.filter((tab) => {
-    if (!user) return true;
-    if (user.role === 'admin') return true;
+    if (!user) return false;
     if (user.allowedNavItems && Array.isArray(user.allowedNavItems) && user.allowedNavItems.length > 0) {
       return user.allowedNavItems.includes(tab.href);
     }

@@ -54,6 +54,7 @@ export interface IPackage extends Document {
   pagesList?: any[];
   pageBackgrounds?: Record<string, any>;
   createdBy?: mongoose.Types.ObjectId;
+  tenantId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,7 +67,7 @@ const PackageSchema = new Schema<IPackage>(
     coverImage: {
       type: String,
       default:
-        'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=1200',
+        'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=1200',
     },
     coverBrand: { type: String, default: 'STUDIO' },
     coverSubtitle: { type: String, default: 'Production' },
@@ -126,9 +127,14 @@ const PackageSchema = new Schema<IPackage>(
     pagesList: { type: [Schema.Types.Mixed], default: undefined },
     pageBackgrounds: { type: Schema.Types.Mixed, default: {} },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    tenantId: { type: String, index: true },
   },
   { timestamps: true, strict: false }
 );
+
+if (mongoose.models.Package && !mongoose.models.Package.schema.path('tenantId')) {
+  delete mongoose.models.Package;
+}
 
 const Package: Model<IPackage> =
   mongoose.models.Package || mongoose.model<IPackage>('Package', PackageSchema);

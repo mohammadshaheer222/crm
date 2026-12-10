@@ -332,7 +332,7 @@ export default function TeamPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenAccess(member)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-black transition-all shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-2xl text-xs font-medium border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-black transition-all shadow-2xs"
                       title="Configure sidebar menu items visible to this user"
                     >
                       <SlidersHorizontal className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#111827]" />
@@ -491,7 +491,7 @@ export default function TeamPage() {
         <DialogContent className="sm:max-w-2xl p-6">
           <DialogHeader>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 border border-gray-200/80 dark:border-neutral-700/80 text-[#111827] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-gray-200/80 dark:border-neutral-700/80 text-[#111827] flex items-center justify-center shrink-0">
                 <SlidersHorizontal className="w-4 h-4 text-[#111827]" />
               </div>
               <div>
@@ -539,7 +539,7 @@ export default function TeamPage() {
                   <div
                     key={item.href}
                     onClick={() => handleToggleNavItem(item.href, !isChecked)}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
                       isChecked
                         ? 'bg-emerald-50/50 border-emerald-200'
                         : 'bg-gray-50/40 border-gray-200/60 opacity-60 hover:opacity-80'
@@ -547,7 +547,7 @@ export default function TeamPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                        className={`w-9 h-9 rounded-2xl flex items-center justify-center transition-colors ${
                           isChecked
                             ? 'bg-[#141414] text-white shadow-2xs'
                             : 'bg-gray-100 text-gray-400'
@@ -591,7 +591,7 @@ export default function TeamPage() {
               size="sm"
               onClick={handleSaveAccess}
               disabled={savingAccess}
-              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-semibold px-4 rounded-xl shadow-xs cursor-pointer"
+              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-semibold px-4 rounded-2xl shadow-xs cursor-pointer"
             >
               {savingAccess ? 'Saving...' : 'Save Permissions'}
             </Button>
@@ -629,7 +629,7 @@ export default function TeamPage() {
                   placeholder="Enter at least 4 characters..."
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="pl-9 text-xs rounded-xl"
+                  className="pl-9 text-xs rounded-2xl"
                   required
                   autoFocus
                 />
@@ -651,7 +651,7 @@ export default function TeamPage() {
                 type="submit"
                 size="sm"
                 disabled={savingPassword || !newPassword.trim()}
-                className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold px-4 rounded-xl shadow-xs cursor-pointer"
+                className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold px-4 rounded-2xl shadow-xs cursor-pointer"
               >
                 {savingPassword ? 'Updating...' : 'Set New Password'}
               </Button>

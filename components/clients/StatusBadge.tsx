@@ -31,7 +31,7 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   if (!status) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-500">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-2xl text-xs font-medium bg-gray-100 text-gray-500">
         Unknown
       </span>
     );
@@ -72,7 +72,7 @@ export function StatusBadge({
       }
     : undefined;
 
-  const shapeClass = variant === 'pill' ? 'rounded-full' : 'rounded-lg';
+  const shapeClass = variant === 'pill' ? 'rounded-full' : 'rounded-2xl';
   const sizeClass = size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs';
 
   if (statuses && statuses.length > 0 && onStatusChange && !disabled) {
@@ -100,7 +100,7 @@ export function StatusBadge({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="w-48 p-1 z-50 bg-white dark:bg-[#14171d] rounded-xl border border-gray-100 dark:border-neutral-800 shadow-xl"
+          className="w-48 p-1 z-50 bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xl"
           onClick={(e) => e.stopPropagation()}
         >
           <DropdownMenuLabel className="text-[11px] font-semibold text-gray-400 dark:text-neutral-500 px-2 py-1 uppercase tracking-wider">
@@ -120,7 +120,7 @@ export function StatusBadge({
                     e.stopPropagation();
                     onStatusChange(s);
                   }}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-2xl text-xs cursor-pointer transition-colors ${
                     isSelected
                       ? 'bg-gray-100 dark:bg-neutral-800 font-semibold text-gray-900 dark:text-white'
                       : 'hover:bg-gray-50 dark:hover:bg-neutral-800/60 text-gray-700 dark:text-neutral-200'

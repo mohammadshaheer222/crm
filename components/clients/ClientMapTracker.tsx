@@ -31,6 +31,7 @@ import {
   matchClientToDistrict,
   getClientCoordinates,
 } from '@/lib/geoTracking';
+import { EXACT_KERALA_SVG, projectKeralaCoord } from '@/lib/keralaSvg';
 import { StatusBadge } from './StatusBadge';
 import { WhatsAppModal } from './WhatsAppModal';
 import { DeleteClientModal } from './DeleteClientModal';
@@ -71,7 +72,7 @@ export function ClientMapTracker({
   onClientUpdated,
   onAddClient,
 }: ClientMapTrackerProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>('visualizer');
+  const [viewMode, setViewMode] = useState<ViewMode>('map');
   const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(null);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
 
@@ -95,17 +96,9 @@ export function ClientMapTracker({
   // Statistics calculation for Kerala
   const keralaStats = useMemo(() => getKeralaDistrictStats(activeClients), [activeClients]);
 
-  // Leaflet map container & instance refs
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapInstanceRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tileLayerRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const markersLayerRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientMarkersRef = useRef<Record<string, any>>({});
-  const [mapReady, setMapReady] = useState(false);
+  // Kerala SVG map interactive state
+  const [hoveredDistrictId, setHoveredDistrictId] = useState<string | null>(null);
+  const [mapZoom, setMapZoom] = useState<number>(1);
 
   // Reset all filters
   const handleResetFilter = () => {
@@ -113,150 +106,14 @@ export function ClientMapTracker({
     setSelectedClientId(null);
     setSearchQuery('');
     setSelectedStatusFilter('all');
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo([10.45, 76.25], 8, { duration: 0.8 });
-    }
+    setMapZoom(1);
   };
 
-  // Fly to a specific district
+  // Fly/select a specific district
   const flyToDistrict = (district: DistrictGeo) => {
     setSelectedDistrictId(district.id);
     setSelectedClientId(null);
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo(district.coordinates, 10, { duration: 0.8 });
-    }
   };
-
-  // Initialize Leaflet Cartography Map when map tab is opened
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (viewMode !== 'map') return;
-
-    if (!document.getElementById('crm-leaflet-css')) {
-      const link = document.createElement('link');
-      link.id = 'crm-leaflet-css';
-      link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(link);
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const initLeaflet = (L: any) => {
-      if (!mapContainerRef.current) return;
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-
-      const map = L.map(mapContainerRef.current, {
-        center: [10.45, 76.25],
-        zoom: 8,
-        minZoom: 6,
-        maxZoom: 18,
-        zoomControl: false,
-      });
-
-      L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-      const tileUrl =
-        resolvedTheme === 'dark'
-          ? 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png'
-          : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-      const tileLayer = L.tileLayer(tileUrl, {
-        attribution: '© OpenStreetMap © CARTO',
-        maxZoom: 19,
-      }).addTo(map);
-
-      tileLayerRef.current = tileLayer;
-      markersLayerRef.current = L.layerGroup().addTo(map);
-      mapInstanceRef.current = map;
-
-      // Map popup handlers
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      map.on('popupopen', (e: any) => {
-        const popupEl = e.popup?.getElement();
-        if (!popupEl) return;
-
-        const delBtn = popupEl.querySelector('.crm-map-delete-btn');
-        if (delBtn) {
-          delBtn.onclick = (evt: MouseEvent) => {
-            evt.preventDefault();
-            evt.stopPropagation();
-            const clientId = delBtn.getAttribute('data-client-id');
-            const target = activeClients.find((c) => c._id === clientId);
-            if (target) setDeleteTargetClient(target);
-          };
-        }
-
-        const waBtn = popupEl.querySelector('.crm-map-wa-btn');
-        if (waBtn) {
-          waBtn.onclick = (evt: MouseEvent) => {
-            evt.preventDefault();
-            evt.stopPropagation();
-            const clientId = waBtn.getAttribute('data-client-id');
-            const target = activeClients.find((c) => c._id === clientId);
-            if (target) setWhatsAppClient(target);
-          };
-        }
-      });
-
-      setTimeout(() => {
-        map.invalidateSize();
-      }, 300);
-
-      setMapReady(true);
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if ((window as any).L) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      initLeaflet((window as any).L);
-    } else {
-      const script = document.createElement('script');
-      script.id = 'crm-leaflet-js';
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      script.async = true;
-      script.onload = () => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if ((window as any).L) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          initLeaflet((window as any).L);
-        }
-      };
-      document.body.appendChild(script);
-    }
-
-    return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, [viewMode]);
-
-  // Update tile layer on theme toggle
-  useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const L = (window as any).L;
-    if (!L || !mapInstanceRef.current) return;
-
-    if (tileLayerRef.current) {
-      mapInstanceRef.current.removeLayer(tileLayerRef.current);
-    }
-
-    const tileUrl =
-      resolvedTheme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-    const tileLayer = L.tileLayer(tileUrl, {
-      attribution: '© OpenStreetMap © CARTO',
-      maxZoom: 19,
-    }).addTo(mapInstanceRef.current);
-
-    tileLayerRef.current = tileLayer;
-  }, [resolvedTheme]);
 
   // Filtered clients based on district, search, and status
   const filteredClients = useMemo(() => {
@@ -293,181 +150,22 @@ export function ClientMapTracker({
     return list;
   }, [activeClients, selectedDistrictId, searchQuery, selectedStatusFilter, keralaStats]);
 
-  // Render pins on the map
-  useEffect(() => {
-    if (viewMode !== 'map') return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const L = (window as any).L;
-    if (!L || !mapInstanceRef.current || !markersLayerRef.current) return;
-
-    const markersGroup = markersLayerRef.current;
-    markersGroup.clearLayers();
-    clientMarkersRef.current = {};
-
-    // 1. District Summary Hubs
-    KERALA_DISTRICTS.forEach((district) => {
-      const stat = keralaStats.districtStats[district.id];
-      const count = stat?.count || 0;
-      const isSelected = selectedDistrictId === district.id;
-
-      const hubHtml = `
-        <div style="
-          background: ${isSelected ? '#111827' : count > 0 ? '#111827' : '#94a3b8'};
-          color: #ffffff;
-          padding: 3px 8px;
-          border-radius: 9999px;
-          font-size: 11px;
-          font-weight: 700;
-          font-family: system-ui, sans-serif;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-          border: 2px solid #ffffff;
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          cursor: pointer;
-          white-space: nowrap;
-        ">
-          <span>${district.name}</span>
-          <span style="
-            background: ${isSelected ? '#ffffff' : count > 0 ? '#111827' : '#64748b'};
-            color: ${isSelected ? '#111827' : '#ffffff'};
-            padding: 1px 6px;
-            border-radius: 9999px;
-            font-size: 10px;
-          ">${count}</span>
-        </div>
-      `;
-
-      const hubIcon = L.divIcon({
-        className: 'crm-hub-marker',
-        html: hubHtml,
-        iconSize: [85, 26],
-        iconAnchor: [42, 13],
-      });
-
-      const hubMarker = L.marker(district.coordinates, { icon: hubIcon }).addTo(markersGroup);
-      hubMarker.on('click', () => {
-        setSelectedDistrictId(isSelected ? null : district.id);
-        mapInstanceRef.current.flyTo(district.coordinates, 10, { duration: 0.8 });
-      });
-    });
-
-    // 2. Client Venue Pins
-    filteredClients.forEach((client, idx) => {
-      const coords = getClientCoordinates(client, idx);
-      const district = matchClientToDistrict(client);
-
-      const statusObj =
-        typeof client.status === 'object' && client.status !== null ? client.status : null;
-      const statusName = statusObj ? statusObj.name : String(client.status || 'Booked');
-      const statusColor = statusObj?.color || '#111827';
-
-      const isClientSelected = selectedClientId === client._id;
-      const pinSize = isClientSelected ? 36 : 30;
-
-      const clientPinHtml = `
-        <div style="
-          position: relative;
-          cursor: pointer;
-        " class="crm-client-marker hover:scale-125 transition-transform">
-          <div style="
-            width: ${pinSize}px;
-            height: ${pinSize}px;
-            border-radius: 9999px 9999px 9999px 0;
-            transform: rotate(-45deg);
-            background: ${statusColor};
-            border: 2px solid #ffffff;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            outline: ${isClientSelected ? '3px solid #111827' : 'none'};
-          ">
-            <div style="
-              transform: rotate(45deg);
-              color: #ffffff;
-              font-weight: 800;
-              font-size: 11px;
-            ">
-              ${(client.name || 'C').charAt(0).toUpperCase()}
-            </div>
-          </div>
-        </div>
-      `;
-
-      const clientIcon = L.divIcon({
-        className: 'crm-client-pin',
-        html: clientPinHtml,
-        iconSize: [pinSize, pinSize],
-        iconAnchor: [pinSize / 2, pinSize],
-        popupAnchor: [0, -pinSize],
-      });
-
-      const clientMarker = L.marker(coords, { icon: clientIcon }).addTo(markersGroup);
-      clientMarkersRef.current[client._id] = clientMarker;
-
-      const isDark = resolvedTheme === 'dark';
-      const popupBg = isDark ? '#14171d' : '#ffffff';
-      const popupText = isDark ? '#f8fafc' : '#0f172a';
-      const popupSubtext = isDark ? '#94a3b8' : '#64748b';
-
-      const popupHtml = `
-        <div style="font-family: system-ui, sans-serif; min-width: 220px; padding: 4px; background: ${popupBg}; color: ${popupText};">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-            <span style="font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 9999px; background: ${statusColor}18; color: ${statusColor}; border: 1px solid ${statusColor}40;">
-              ${statusName}
-            </span>
-          </div>
-          <h4 style="font-size: 15px; font-weight: 800; color: ${popupText}; margin: 2px 0 6px 0;">
-            ${client.name || 'Unnamed Client'}
-          </h4>
-          <div style="font-size: 12px; color: ${popupSubtext}; display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px;">
-            ${client.date ? `<div>📅 ${formatDate(client.date)}</div>` : ''}
-            <div>📍 <strong>${client.district || district?.name || 'Kerala'}</strong> ${client.location ? `(${client.location})` : ''}</div>
-          </div>
-          <div style="display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid ${isDark ? '#262c37' : '#e2e8f0'};">
-            ${client.phone ? `
-              <button class="crm-map-wa-btn" data-client-id="${client._id}" style="flex: 1; padding: 5px 8px; font-size: 11px; font-weight: bold; background: #10b981; color: white; border: none; border-radius: 8px; cursor: pointer;">
-                WhatsApp
-              </button>
-              <a href="tel:${client.phone}" style="padding: 5px 8px; font-size: 11px; font-weight: bold; background: #2563eb; color: white; border-radius: 8px; text-decoration: none;">
-                Call
-              </a>
-            ` : ''}
-            <a href="/clients/${client._id}" style="padding: 5px 8px; font-size: 11px; font-weight: bold; background: ${isDark ? '#262c37' : '#f1f5f9'}; color: ${popupText}; border-radius: 8px; text-decoration: none;">
-              Open Lead
-            </a>
-          </div>
-        </div>
-      `;
-
-      clientMarker.bindPopup(popupHtml, { maxWidth: 300 });
-      clientMarker.on('click', () => {
-        setSelectedClientId(client._id);
-      });
-    });
-  }, [filteredClients, selectedDistrictId, selectedClientId, resolvedTheme, keralaStats, viewMode]);
-
-  // Center on a specific client pin
+  // Center/highlight a specific client pin on the Kerala map
   const handleLocateClient = (client: Client) => {
     setSelectedClientId(client._id);
+    const dist = matchClientToDistrict(client);
+    if (dist) {
+      setSelectedDistrictId(dist.id);
+    }
     if (viewMode !== 'map') {
       setViewMode('map');
-      setTimeout(() => {
-        const marker = clientMarkersRef.current[client._id];
-        if (marker && mapInstanceRef.current) {
-          mapInstanceRef.current.flyTo(marker.getLatLng(), 12, { duration: 0.8 });
-          marker.openPopup();
-        }
-      }, 400);
-    } else {
-      const marker = clientMarkersRef.current[client._id];
-      if (marker && mapInstanceRef.current) {
-        mapInstanceRef.current.flyTo(marker.getLatLng(), 12, { duration: 0.8 });
-        marker.openPopup();
-      }
     }
   };
+
+  const selectedClient = useMemo(
+    () => activeClients.find((c) => c._id === selectedClientId) || null,
+    [activeClients, selectedClientId]
+  );
 
   const selectedDistrictName = selectedDistrictId
     ? KERALA_DISTRICTS.find((d) => d.id === selectedDistrictId)?.name
@@ -489,24 +187,11 @@ export function ClientMapTracker({
       {/* Visualizer vs Map Mode Switcher & Metric Summary Cards */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#14171d] p-3 sm:p-4 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)]">
         {/* Toggle Pills */}
-        <div className="flex items-center bg-gray-100 dark:bg-neutral-800/80 p-1 rounded-xl self-start sm:self-auto border border-gray-200/50 dark:border-neutral-700/60">
-          <button
-            type="button"
-            onClick={() => setViewMode('visualizer')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              viewMode === 'visualizer'
-                ? 'bg-[#111827] text-white shadow-xs'
-                : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>District Visualizer</span>
-          </button>
-
+        <div className="flex items-center bg-gray-100 dark:bg-neutral-800/80 p-1 rounded-2xl self-start sm:self-auto border border-gray-200/50 dark:border-neutral-700/60">
           <button
             type="button"
             onClick={() => setViewMode('map')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'map'
                 ? 'bg-[#111827] text-white shadow-xs'
                 : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -514,6 +199,19 @@ export function ClientMapTracker({
           >
             <MapIcon className="w-3.5 h-3.5" />
             <span>Interactive Map</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('visualizer')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'visualizer'
+                ? 'bg-[#111827] text-white shadow-xs'
+                : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+            }`}
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>District Visualizer</span>
           </button>
         </div>
 
@@ -590,7 +288,7 @@ export function ClientMapTracker({
                           <div
                             key={d.id}
                             onClick={() => setSelectedDistrictId(isSelected ? null : d.id)}
-                            className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+                            className={`p-2.5 rounded-2xl border transition-all cursor-pointer ${
                               isSelected
                                 ? 'border-[#111827] bg-red-50/30 dark:bg-red-950/30 shadow-xs'
                                 : 'border-gray-100 dark:border-neutral-800 hover:border-gray-200 dark:hover:border-neutral-700 bg-gray-50/40 dark:bg-neutral-800/20'
@@ -606,7 +304,7 @@ export function ClientMapTracker({
                                 </span>
                               </div>
                               <span
-                                className={`text-xs font-extrabold px-2 py-0.2 rounded-md ${
+                                className={`text-xs font-extrabold px-2 py-0.2 rounded-2xl ${
                                   isSelected
                                     ? 'bg-[#111827] text-white'
                                     : count > 0
@@ -661,7 +359,7 @@ export function ClientMapTracker({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search venue or client..."
-                    className="text-xs pl-8 pr-3 py-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
+                    className="text-xs pl-8 pr-3 py-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
                   />
                 </div>
 
@@ -698,7 +396,7 @@ export function ClientMapTracker({
                   return (
                     <div
                       key={client._id}
-                      className="p-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group"
+                      className="p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -736,14 +434,14 @@ export function ClientMapTracker({
                               <button
                                 type="button"
                                 onClick={() => setWhatsAppClient(client)}
-                                className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                                className="p-1.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
                                 title="WhatsApp"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                               </button>
                               <a
                                 href={`tel:${client.phone}`}
-                                className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
+                                className="p-1.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
                                 title="Call"
                               >
                                 <Phone className="w-3.5 h-3.5" />
@@ -753,7 +451,7 @@ export function ClientMapTracker({
                           <button
                             type="button"
                             onClick={() => setDeleteTargetClient(client)}
-                            className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                            className="p-1.5 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
                             title="Delete Lead"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -791,7 +489,7 @@ export function ClientMapTracker({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search shoots by client, venue, or district..."
-                  className="w-full text-xs pl-8 pr-3 py-2 rounded-xl bg-gray-50 dark:bg-neutral-800/60 border border-gray-200/80 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
+                  className="w-full text-xs pl-8 pr-3 py-2 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 border border-gray-200/80 dark:border-neutral-700 focus:outline-hidden focus:border-[#111827] transition-colors"
                 />
               </div>
 
@@ -800,7 +498,7 @@ export function ClientMapTracker({
                 <select
                   value={selectedStatusFilter}
                   onChange={(e) => setSelectedStatusFilter(e.target.value)}
-                  className="text-xs bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 font-semibold px-3 py-2 rounded-xl border border-gray-200/80 dark:border-neutral-700 focus:outline-hidden cursor-pointer"
+                  className="text-xs bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 font-semibold px-3 py-2 rounded-2xl border border-gray-200/80 dark:border-neutral-700 focus:outline-hidden cursor-pointer"
                 >
                   <option value="all">All Stages</option>
                   {statuses.map((s) => (
@@ -816,7 +514,7 @@ export function ClientMapTracker({
                     variant="outline"
                     size="sm"
                     onClick={handleResetFilter}
-                    className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl text-[#111827] border-gray-300 dark:border-neutral-700 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                    className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-2xl text-[#111827] border-gray-300 dark:border-neutral-700 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -830,7 +528,7 @@ export function ClientMapTracker({
               <button
                 type="button"
                 onClick={handleResetFilter}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   selectedDistrictId === null
                     ? 'bg-[#111827] text-white shadow-xs'
                     : 'bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-400 hover:bg-gray-100 dark:hover:bg-neutral-700'
@@ -847,7 +545,7 @@ export function ClientMapTracker({
                     key={d.id}
                     type="button"
                     onClick={() => flyToDistrict(d)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-2xl text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                       isSelected
                         ? 'bg-[#111827] text-white shadow-xs'
                         : count > 0
@@ -898,12 +596,215 @@ export function ClientMapTracker({
                 </button>
               </div>
 
-              <div className="relative rounded-xl overflow-hidden border border-gray-100 dark:border-neutral-800 shadow-inner">
-                <div
-                  ref={mapContainerRef}
-                  className="w-full h-[440px] sm:h-[500px] z-0"
-                  style={{ background: resolvedTheme === 'dark' ? '#0c0d0e' : '#f8fafc' }}
-                />
+              <div className="relative rounded-2xl overflow-hidden border border-gray-100 dark:border-neutral-800 bg-gradient-to-b from-emerald-50/35 via-white to-slate-50/60 dark:from-[#0f1318] dark:via-[#14171d] dark:to-[#0c0d0e] shadow-inner h-[480px] sm:h-[540px] flex items-center justify-center">
+                {/* Zoom Controls */}
+                <div className="absolute top-3 right-3 z-20 flex flex-col gap-1 bg-white/90 dark:bg-[#14171d]/90 backdrop-blur-xs border border-gray-200 dark:border-neutral-800 rounded-xl p-1 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setMapZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))))}
+                    className="w-7 h-7 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 text-xs font-bold text-gray-700 dark:text-neutral-200 cursor-pointer"
+                    title="Zoom In"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                    className="w-7 h-7 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 text-xs font-bold text-gray-700 dark:text-neutral-200 cursor-pointer"
+                    title="Zoom Out"
+                  >
+                    -
+                  </button>
+                </div>
+
+                {/* Hovered District Tooltip */}
+                {hoveredDistrictId && (
+                  <div className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#14171d]/95 border border-gray-200 dark:border-neutral-700 shadow-sm text-xs pointer-events-none">
+                    <span className="font-bold text-gray-900 dark:text-white">
+                      {KERALA_DISTRICTS.find((d) => d.id === hoveredDistrictId)?.name}
+                    </span>
+                    <span className="ml-2 text-[#2C8567] font-semibold">
+                      {keralaStats.districtStats[hoveredDistrictId]?.count || 0} bookings
+                    </span>
+                  </div>
+                )}
+
+                {/* Exact Kerala 14-District SVG Map */}
+                <div className="w-full h-full overflow-auto flex items-center justify-center p-3">
+                  <svg
+                    viewBox="0 0 460 760"
+                    className="h-full w-auto max-w-full transition-transform duration-200 select-none"
+                    style={{
+                      transform: mapZoom !== 1 ? `scale(${mapZoom})` : undefined,
+                      transformOrigin: 'center center',
+                    }}
+                  >
+                    {/* 14 Exact District Polygons */}
+                    {KERALA_DISTRICTS.map((district) => {
+                      const svgData = EXACT_KERALA_SVG[district.id];
+                      if (!svgData) return null;
+                      const stat = keralaStats.districtStats[district.id];
+                      const count = stat?.count || 0;
+                      const isSelected = selectedDistrictId === district.id;
+                      const isHovered = hoveredDistrictId === district.id;
+                      const isDark = resolvedTheme === 'dark';
+
+                      const fill = isSelected
+                        ? '#17AA5C'
+                        : isHovered
+                        ? isDark ? '#1e3a2f' : '#d1fae5'
+                        : count > 0
+                        ? isDark ? '#152822' : '#ecfdf5'
+                        : isDark ? '#181c24' : '#f8fafc';
+
+                      const stroke = isSelected
+                        ? '#0f7a41'
+                        : isHovered
+                        ? '#17AA5C'
+                        : isDark ? '#2d3748' : '#cbd5e1';
+
+                      return (
+                        <g
+                          key={district.id}
+                          onMouseEnter={() => setHoveredDistrictId(district.id)}
+                          onMouseLeave={() => setHoveredDistrictId(null)}
+                          onClick={() => {
+                            setSelectedDistrictId(isSelected ? null : district.id);
+                            setSelectedClientId(null);
+                          }}
+                          className="cursor-pointer transition-colors"
+                        >
+                          <path
+                            d={svgData.path}
+                            fill={fill}
+                            stroke={stroke}
+                            strokeWidth={isSelected || isHovered ? 2 : 1.1}
+                            strokeLinejoin="round"
+                          />
+                          <text
+                            x={svgData.center[0]}
+                            y={svgData.center[1]}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            className="pointer-events-none font-sans"
+                            fontSize={count > 0 ? '8.5' : '7.5'}
+                            fontWeight={isSelected || count > 0 ? '700' : '500'}
+                            fill={
+                              isSelected
+                                ? '#ffffff'
+                                : isDark
+                                ? '#cbd5e1'
+                                : '#334155'
+                            }
+                          >
+                            {district.name}
+                          </text>
+                          {count > 0 && (
+                            <g className="pointer-events-none">
+                              <circle
+                                cx={svgData.center[0]}
+                                cy={svgData.center[1] + 12}
+                                r="7.5"
+                                fill={isSelected ? '#ffffff' : '#17AA5C'}
+                              />
+                              <text
+                                x={svgData.center[0]}
+                                y={svgData.center[1] + 12.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fontSize="7.5"
+                                fontWeight="800"
+                                fill={isSelected ? '#17AA5C' : '#ffffff'}
+                              >
+                                {count}
+                              </text>
+                            </g>
+                          )}
+                        </g>
+                      );
+                    })}
+
+                    {/* Client Shoot Pins projected onto exact Kerala coordinates */}
+                    {filteredClients.map((client, idx) => {
+                      const coords = getClientCoordinates(client, idx);
+                      const [px, py] = projectKeralaCoord(coords[0], coords[1]);
+                      const statusObj =
+                        typeof client.status === 'object' && client.status !== null
+                          ? client.status
+                          : null;
+                      const statusColor = statusObj?.color || '#17AA5C';
+                      const isClientSelected = selectedClientId === client._id;
+
+                      return (
+                        <g
+                          key={client._id}
+                          transform={`translate(${px}, ${py})`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedClientId(client._id);
+                          }}
+                          className="cursor-pointer"
+                        >
+                          {isClientSelected && (
+                            <circle
+                              r="11"
+                              fill={statusColor}
+                              opacity="0.25"
+                              className="animate-ping"
+                            />
+                          )}
+                          <circle
+                            r={isClientSelected ? 6.5 : 4.5}
+                            fill={statusColor}
+                            stroke="#ffffff"
+                            strokeWidth="1.5"
+                          />
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                {/* Selected Client Floating Card */}
+                {selectedClient && (
+                  <div className="absolute bottom-3 left-3 right-3 z-20 bg-white/95 dark:bg-[#14171d]/95 backdrop-blur-md border border-gray-200 dark:border-neutral-700 rounded-2xl p-3 shadow-lg flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                        {selectedClient.name}
+                      </p>
+                      <p className="text-[11px] text-gray-500 truncate">
+                        {selectedClient.district || matchClientToDistrict(selectedClient)?.name || 'Kerala'}
+                        {selectedClient.location ? ` • ${selectedClient.location}` : ''}
+                        {selectedClient.date ? ` • ${formatDate(selectedClient.date)}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {selectedClient.phone && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setWhatsAppClient(selectedClient)}
+                            className="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer"
+                          >
+                            WhatsApp
+                          </button>
+                          <a
+                            href={`tel:${selectedClient.phone}`}
+                            className="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-[11px] font-semibold"
+                          >
+                            Call
+                          </a>
+                        </>
+                      )}
+                      <Link
+                        href={`/clients/${selectedClient._id}`}
+                        className="px-2.5 py-1 rounded-xl bg-[#111827] text-white text-[11px] font-semibold"
+                      >
+                        Open
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -932,7 +833,7 @@ export function ClientMapTracker({
                     variant="outline"
                     size="sm"
                     onClick={handleResetFilter}
-                    className="mt-3 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="mt-3 rounded-2xl text-xs font-semibold cursor-pointer"
                   >
                     Reset Filter
                   </Button>
@@ -947,7 +848,7 @@ export function ClientMapTracker({
                     return (
                       <div
                         key={client._id}
-                        className={`p-3 rounded-xl border transition-all ${
+                        className={`p-3 rounded-2xl border transition-all ${
                           isSelected
                             ? 'border-[#111827] bg-red-50/20 dark:bg-red-950/20 ring-1 ring-[#111827]/40 shadow-xs'
                             : 'border-gray-100 dark:border-neutral-800 hover:border-gray-200 dark:hover:border-neutral-700 bg-white dark:bg-[#14171d]'
@@ -986,7 +887,7 @@ export function ClientMapTracker({
                             <button
                               type="button"
                               onClick={() => handleLocateClient(client)}
-                              className="p-1.5 rounded-lg bg-gray-50 dark:bg-neutral-800 hover:bg-[#111827] hover:text-white text-gray-600 dark:text-neutral-300 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 hover:bg-[#111827] hover:text-white text-gray-600 dark:text-neutral-300 transition-colors cursor-pointer"
                               title="Locate on Map"
                             >
                               <Navigation className="w-3.5 h-3.5" />
@@ -997,14 +898,14 @@ export function ClientMapTracker({
                                 <button
                                   type="button"
                                   onClick={() => setWhatsAppClient(client)}
-                                  className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
                                   title="WhatsApp"
                                 >
                                   <MessageCircle className="w-3.5 h-3.5" />
                                 </button>
                                 <a
                                   href={`tel:${client.phone}`}
-                                  className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
+                                  className="p-1.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
                                   title="Call"
                                 >
                                   <Phone className="w-3.5 h-3.5" />
@@ -1015,7 +916,7 @@ export function ClientMapTracker({
                             <button
                               type="button"
                               onClick={() => setDeleteTargetClient(client)}
-                              className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                              className="p-1.5 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
                               title="Delete Lead"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1023,7 +924,7 @@ export function ClientMapTracker({
 
                             <Link
                               href={`/clients/${client._id}`}
-                              className="p-1.5 rounded-lg bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 hover:bg-gray-200 transition-colors"
+                              className="p-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 hover:bg-gray-200 transition-colors"
                               title="Open Lead"
                             >
                               <ChevronRight className="w-3.5 h-3.5" />

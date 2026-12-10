@@ -5,10 +5,12 @@ import User from '@/models/User';
 import Client from '@/models/Client';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId } from '@/lib/apiError';
+import { getTenantId } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
   try {
     await connectDB();
     const { searchParams } = new URL(request.url);
@@ -16,7 +18,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '30');
 
-    const query: Record<string, unknown> = {};
+    const query: Record<string, unknown> = { tenantId };
     if (clientId) {
       if (isValidObjectId(clientId)) {
         query.clientId = clientId;

@@ -28,6 +28,13 @@ import {
   FileText,
   Search,
   CheckCircle2,
+  Undo2,
+  Redo2,
+  ZoomIn,
+  ZoomOut,
+  Image as ImageIcon,
+  Layers,
+  X,
 } from 'lucide-react';
 import { PackageData, Client, TextStyleConfig } from '@/types';
 import { DEFAULT_PACKAGE, DEFAULT_BOOKLET_PAGES } from '@/lib/defaultPackage';
@@ -41,16 +48,12 @@ import { toast } from 'sonner';
 
 const CURATED_COVERS = [
   {
-    name: 'Classic Black & White',
-    url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=1200',
+    name: 'Editorial Luxury Wedding',
+    url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=1200',
   },
   {
     name: 'Golden Hour Silhouette',
     url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=1200',
-  },
-  {
-    name: 'Editorial Luxury Wedding',
-    url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=1200',
   },
   {
     name: 'Intimate Ceremony',
@@ -94,14 +97,64 @@ export function PackageBuilder({
   });
 
   const [currentPage, setCurrentPage] = useState(0); // 0-7
-  const [viewAll, setViewAll] = useState(false);
+  const [viewAll, setViewAll] = useState(true);
   const [saving, setSaving] = useState(false);
-  // Default to 'canvas' for visual booklet preview
-  const [activeViewMode, setActiveViewMode] = useState<'editor' | 'canvas'>('canvas');
+  const [zoom, setZoom] = useState(100);
+  const [activeRailTab, setActiveRailTab] = useState<'text' | 'photos' | 'elements' | 'fonts' | 'client' | 'pages' | null>(null);
   const [activeEditorSection, setActiveEditorSection] = useState<'cover' | 'welcome' | 'pricing' | 'deliverables' | 'terms' | 'contact' | 'fonts' | 'client'>('cover');
   const [fontSearch, setFontSearch] = useState('');
   const [mounted, setMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Undo / Redo history stack
+  const [history, setHistory] = useState<{ past: PackageData[]; future: PackageData[] }>({
+    past: [],
+    future: [],
+  });
+  const skipHistoryRef = useRef(false);
+  const prevPkgRef = useRef<PackageData>(pkg);
+
+  useEffect(() => {
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false;
+      prevPkgRef.current = pkg;
+      return;
+    }
+    if (prevPkgRef.current !== pkg) {
+      const snapshot = prevPkgRef.current;
+      prevPkgRef.current = pkg;
+      setHistory((h) => ({
+        past: [...h.past.slice(-29), snapshot],
+        future: [],
+      }));
+    }
+  }, [pkg]);
+
+  const handleUndo = () => {
+    setHistory((h) => {
+      if (h.past.length === 0) return h;
+      const previous = h.past[h.past.length - 1];
+      skipHistoryRef.current = true;
+      setPkg(previous);
+      return {
+        past: h.past.slice(0, -1),
+        future: [pkg, ...h.future.slice(0, 29)],
+      };
+    });
+  };
+
+  const handleRedo = () => {
+    setHistory((h) => {
+      if (h.future.length === 0) return h;
+      const next = h.future[0];
+      skipHistoryRef.current = true;
+      setPkg(next);
+      return {
+        past: [...h.past, pkg],
+        future: h.future.slice(1),
+      };
+    });
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -299,122 +352,246 @@ export function PackageBuilder({
 
   return (
     <div className="space-y-4">
-      {/* Top Header & Mode Control Bar */}
-      <div className="no-print bg-white dark:bg-[#14171d] p-3 sm:p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#111827]" />
-              Package & Proposal Studio
-            </h1>
-            <p className="text-xs text-gray-500 dark:text-neutral-400">
-              User-friendly editor for luxury 8-page proposals • Desktop & Mobile optimized
-            </p>
-          </div>
+      {/* Top Studio Control Bar (Canva-style) */}
+      <div className="no-print bg-white dark:bg-[#14171d] px-4 py-2.5 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        {/* Left: Package Title + Undo / Redo */}
+        <div className="flex items-center gap-3 min-w-0">
+          <input
+            type="text"
+            value={pkg.title}
+            onChange={(e) => setPkg({ ...pkg, title: e.target.value })}
+            placeholder="Untitled Proposal"
+            className="text-sm sm:text-base font-bold text-gray-900 dark:text-white bg-transparent border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 focus:border-[#2C8567] focus:outline-none rounded-lg px-2 py-1 min-w-[160px] max-w-[280px] truncate transition-colors"
+          />
 
-          {/* Segmented View Mode Switcher (Visible on both Mobile and Desktop) */}
-          <div className="flex items-center bg-gray-100 dark:bg-neutral-800 p-0.5 rounded-xl text-xs font-semibold">
+          <div className="h-5 w-px bg-gray-200 dark:bg-neutral-700 shrink-0" />
+
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setActiveViewMode('editor')}
-              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeViewMode === 'editor'
-                  ? 'bg-[#111827] text-white shadow-xs'
-                  : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+              onClick={handleUndo}
+              disabled={history.past.length === 0}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              title="Undo"
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Easy Editor</span>
+              <Undo2 className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setActiveViewMode('canvas')}
-              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeViewMode === 'canvas'
-                  ? 'bg-[#111827] text-white shadow-xs'
-                  : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+              onClick={handleRedo}
+              disabled={history.future.length === 0}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              title="Redo"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Canvas Preview</span>
+              <Redo2 className="w-4 h-4" />
             </button>
           </div>
         </div>
 
+        {/* Right: Zoom, Single/All, PDF, Save */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Zoom Pill */}
+          <div className="flex items-center gap-1 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl px-2 h-8 text-xs font-semibold text-gray-700 dark:text-neutral-200">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(50, z - 10))}
+              className="p-1 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
+              disabled={zoom <= 50}
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="min-w-[38px] text-center select-none">{zoom}%</span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(150, z + 10))}
+              className="p-1 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
+              disabled={zoom >= 150}
+              title="Zoom In"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => setViewAll(!viewAll)}
-            className="text-xs h-8 px-2.5 rounded-xl border-gray-200 dark:border-neutral-700"
+            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200"
           >
-            <Eye className="w-3.5 h-3.5 mr-1.5 text-[#111827]" />
-            {viewAll ? 'Single Page' : `All ${pkg.pagesList?.length || 8} Pages`}
+            <Eye className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+            {viewAll ? `All ${pkg.pagesList?.length || 8}` : 'Single'}
           </Button>
 
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handlePrintPDF}
-            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-700 text-gray-800 dark:text-neutral-200"
+            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-gray-50 dark:hover:bg-neutral-700 text-gray-700 dark:text-neutral-200"
           >
-            <Printer className="w-3.5 h-3.5 mr-1.5" />
-            Download PDF
+            <Printer className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+            PDF
           </Button>
 
           <Button
+            type="button"
             size="sm"
             onClick={handleSave}
             disabled={saving}
-            className="text-xs h-8 px-4 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white font-bold shadow-xs cursor-pointer"
+            className="text-xs h-8 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold shadow-xs cursor-pointer"
           >
             <Save className="w-3.5 h-3.5 mr-1.5" />
-            {saving ? 'Saving...' : 'Save Package'}
+            {saving ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </div>
 
-      {/* Main Studio Container */}
-      <div className="no-print grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Side: Easy Form Editor (Active on 'editor' view, or desktop side-by-side) */}
-        <div
-          className={`lg:col-span-5 bg-white dark:bg-[#14171d] p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto modal-scroll ${
-            activeViewMode === 'editor' ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          {/* Section Navigation Tabs */}
-          <div className="space-y-1 pb-2 border-b border-gray-100 dark:border-neutral-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-              Select Section to Edit:
-            </span>
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 visible-horizontal-scrollbar">
-              {[
-                { id: 'cover', label: '1. Cover & Photo' },
-                { id: 'welcome', label: '2. Welcome Story' },
-                { id: 'pricing', label: '3. Pricing & Terms' },
-                { id: 'deliverables', label: '4. Deliverables' },
-                { id: 'contact', label: '5. Contact' },
-                { id: 'fonts', label: '🔤 Google Fonts' },
-                { id: 'client', label: '👤 Client Fill' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveEditorSection(tab.id as any)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    activeEditorSection === tab.id
-                      ? 'bg-[#111827] text-white shadow-xs'
-                      : 'bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-400 hover:bg-gray-100'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+      {/* Main Studio Container: Left Icon Rail + Optional Side Drawer + Centered Canvas */}
+      <div className="no-print flex flex-col md:flex-row gap-4 items-start">
+        {/* Left Vertical Icon Rail (Canva-style) */}
+        <div className="w-full md:w-16 shrink-0 bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs p-1.5 md:py-3 flex md:flex-col flex-wrap items-center justify-around md:justify-start gap-1 md:sticky md:top-4">
+          {[
+            { id: 'text', label: 'Text', icon: Type },
+            { id: 'photos', label: 'Photos', icon: ImageIcon },
+            { id: 'elements', label: 'Elements', icon: Sparkles },
+            { id: 'fonts', label: 'Fonts', icon: Type },
+            { id: 'client', label: 'Client', icon: UserCheck },
+            { id: 'pages', label: 'Pages', icon: Layers },
+          ].map((item) => {
+            const Icon = item.icon;
+            const isActive = activeRailTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (isActive) {
+                    setActiveRailTab(null);
+                  } else {
+                    setActiveRailTab(item.id as any);
+                    if (item.id === 'text') setActiveEditorSection('cover');
+                    if (item.id === 'elements') setActiveEditorSection('pricing');
+                    if (item.id === 'fonts') setActiveEditorSection('fonts');
+                    if (item.id === 'client') setActiveEditorSection('client');
+                  }
+                }}
+                className={`w-13 py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-[#2C8567]/10 text-[#2C8567] font-semibold'
+                    : 'text-gray-500 dark:text-neutral-400 hover:bg-gray-50 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Collapsible Side Flyout Drawer */}
+        {activeRailTab !== null && (
+          <div className="w-full md:w-80 lg:w-[340px] shrink-0 bg-white dark:bg-[#14171d] p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-sm space-y-4 max-h-[calc(100vh-160px)] overflow-y-auto modal-scroll animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-neutral-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-neutral-200">
+                {activeRailTab === 'text' && 'Text & Story'}
+                {activeRailTab === 'photos' && 'Photos & Cover'}
+                {activeRailTab === 'elements' && 'Pricing & Deliverables'}
+                {activeRailTab === 'fonts' && 'Typography & Fonts'}
+                {activeRailTab === 'client' && 'Client Autofill'}
+                {activeRailTab === 'pages' && 'Booklet Pages'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveRailTab(null)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+                title="Close panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-          </div>
+
+            {/* Sub-tabs for Text */}
+            {activeRailTab === 'text' && (
+              <div className="flex flex-wrap items-center gap-1 pb-1">
+                {[
+                  { id: 'cover', label: 'Cover' },
+                  { id: 'welcome', label: 'Welcome' },
+                  { id: 'contact', label: 'Contact' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveEditorSection(tab.id as any)}
+                    className={`px-2.5 py-1 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      activeEditorSection === tab.id
+                        ? 'bg-[#2C8567] text-white shadow-xs'
+                        : 'bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-400 hover:bg-gray-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Sub-tabs for Elements */}
+            {activeRailTab === 'elements' && (
+              <div className="flex flex-wrap items-center gap-1 pb-1">
+                {[
+                  { id: 'pricing', label: 'Pricing & Terms' },
+                  { id: 'deliverables', label: 'Deliverables' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveEditorSection(tab.id as any)}
+                    className={`px-2.5 py-1 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      activeEditorSection === tab.id
+                        ? 'bg-[#2C8567] text-white shadow-xs'
+                        : 'bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-400 hover:bg-gray-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Pages Manager Drawer */}
+            {activeRailTab === 'pages' && (
+              <div className="space-y-2.5">
+                <p className="text-[11px] text-gray-500">
+                  Click any page to jump directly to it on the canvas.
+                </p>
+                <div className="space-y-1.5">
+                  {(pkg.pagesList || []).map((pg, idx) => (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      onClick={() => {
+                        setCurrentPage(idx);
+                        setViewAll(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                        !viewAll && currentPage === idx
+                          ? 'bg-[#2C8567]/10 border-[#2C8567] text-[#2C8567]'
+                          : 'bg-gray-50 dark:bg-neutral-800 border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      <span>
+                        {idx + 1}. {pg.title}
+                      </span>
+                      <span className="text-[10px] uppercase opacity-70">{pg.type}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
           {/* SECTION 1: COVER & BRANDING */}
-          {activeEditorSection === 'cover' && (
+          {activeRailTab === 'text' && activeEditorSection === 'cover' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
@@ -511,9 +688,13 @@ export function PackageBuilder({
                   className="h-8 text-xs mt-1"
                 />
               </div>
+            </div>
+          )}
 
-              {/* Cover Photo Selection */}
-              <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-neutral-800">
+          {/* PHOTOS SECTION: COVER PHOTO SELECTION */}
+          {activeRailTab === 'photos' && (
+            <div className="space-y-4 animate-in fade-in duration-150">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold text-gray-800 dark:text-neutral-200">
                     Cover Photo
@@ -531,7 +712,7 @@ export function PackageBuilder({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-[10px] text-[#111827] hover:underline flex items-center gap-1 font-semibold"
+                      className="text-[10px] text-[#2C8567] hover:underline flex items-center gap-1 font-semibold"
                     >
                       <Upload className="w-3 h-3" /> Upload Custom
                     </button>
@@ -552,7 +733,7 @@ export function PackageBuilder({
                     <img src={uploadedCover} alt="Custom cover" className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-between px-3 text-white">
                       <span className="text-xs font-semibold">Your Uploaded Image</span>
-                      <span className="text-[10px] bg-[#111827] text-white px-2 py-0.5 rounded-full font-bold">
+                      <span className="text-[10px] bg-[#2C8567] text-white px-2 py-0.5 rounded-full font-bold">
                         Active
                       </span>
                     </div>
@@ -581,13 +762,13 @@ export function PackageBuilder({
                       }
                       className={`relative h-16 rounded-xl overflow-hidden border transition-all cursor-pointer ${
                         pkg.coverImage === cov.url
-                          ? 'ring-2 ring-[#111827] border-transparent shadow-xs'
+                          ? 'ring-2 ring-[#2C8567] border-transparent shadow-xs'
                           : 'border-gray-200 hover:opacity-90'
                       }`}
                     >
                       <img src={cov.url} alt={cov.name} className="w-full h-full object-cover" />
                       {pkg.coverImage === cov.url && (
-                        <span className="absolute top-1 right-1 bg-[#111827] text-white rounded-full p-0.5 shadow-xs">
+                        <span className="absolute top-1 right-1 bg-[#2C8567] text-white rounded-full p-0.5 shadow-xs">
                           <Check className="w-3 h-3" />
                         </span>
                       )}
@@ -602,7 +783,7 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 2: WELCOME & STORY */}
-          {activeEditorSection === 'welcome' && (
+          {activeRailTab === 'text' && activeEditorSection === 'welcome' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
@@ -647,7 +828,7 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 3: PRICING & INVESTMENT */}
-          {activeEditorSection === 'pricing' && (
+          {activeRailTab === 'elements' && activeEditorSection === 'pricing' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
@@ -665,7 +846,7 @@ export function PackageBuilder({
                     value={pkg.totalAmount}
                     onChange={(e) => setPkg({ ...pkg, totalAmount: e.target.value })}
                     placeholder="e.g. 55,000/- or 1,50,000/-"
-                    className="h-8 text-xs font-bold text-[#111827] mt-1 font-mono"
+                    className="h-8 text-xs font-bold text-[#2C8567] mt-1 font-mono"
                   />
                 </div>
                 <div>
@@ -700,7 +881,7 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 4: DELIVERABLES */}
-          {activeEditorSection === 'deliverables' && (
+          {activeRailTab === 'elements' && activeEditorSection === 'deliverables' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="flex items-center justify-between">
                 <div>
@@ -716,7 +897,7 @@ export function PackageBuilder({
                   variant="outline"
                   size="sm"
                   onClick={handleAddDeliverable}
-                  className="h-7 text-xs px-2 gap-1 rounded-lg text-[#111827] border-emerald-200 hover:bg-emerald-50"
+                  className="h-7 text-xs px-2 gap-1 rounded-lg text-[#2C8567] border-emerald-200 hover:bg-emerald-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Item
@@ -758,7 +939,7 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 5: CONTACT & BACK COVER */}
-          {activeEditorSection === 'contact' && (
+          {activeRailTab === 'text' && activeEditorSection === 'contact' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
@@ -806,11 +987,11 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 6: GOOGLE FONTS */}
-          {activeEditorSection === 'fonts' && (
+          {activeRailTab === 'fonts' && activeEditorSection === 'fonts' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200 flex items-center gap-1.5">
-                  <Type className="w-3.5 h-3.5 text-[#111827]" />
+                  <Type className="w-3.5 h-3.5 text-[#2C8567]" />
                   Global Typography (50+ Google Fonts)
                 </h3>
                 <p className="text-[11px] text-gray-500">
@@ -901,11 +1082,11 @@ export function PackageBuilder({
           )}
 
           {/* SECTION 7: CLIENT PRESET FILL */}
-          {activeEditorSection === 'client' && (
+          {activeRailTab === 'client' && activeEditorSection === 'client' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="space-y-1">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200 flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-[#111827]" />
+                  <UserCheck className="w-3.5 h-3.5 text-[#2C8567]" />
                   1-Click Client Autofill
                 </h3>
                 <p className="text-[11px] text-gray-500">
@@ -955,14 +1136,35 @@ export function PackageBuilder({
               )}
             </div>
           )}
-        </div>
+          </div>
+        )}
 
-        {/* Right Side: Live Visual Canvas (Active on 'canvas' view, or desktop side-by-side) */}
-        <div
-          className={`lg:col-span-7 flex flex-col items-center space-y-3 w-full ${
-            activeViewMode === 'canvas' ? 'block' : 'hidden lg:block'
-          }`}
-        >
+        {/* Center / Right: Live Visual Canvas */}
+        <div className="flex-1 min-w-0 flex flex-col items-center space-y-3 w-full">
+          {/* Render Booklet Canvas Container */}
+          <div className="w-full flex justify-center px-1 sm:px-0 overflow-x-hidden py-1">
+            <div
+              className="w-full max-w-[540px] transition-transform duration-150"
+              style={
+                zoom !== 100
+                  ? {
+                      transform: `scale(${zoom / 100})`,
+                      transformOrigin: 'top center',
+                      marginBottom: zoom > 100 ? `${(zoom - 100) * 6}px` : undefined,
+                    }
+                  : undefined
+              }
+            >
+              <PackageBooklet
+                pkg={pkg}
+                activePageIndex={viewAll ? undefined : Math.min(currentPage, (pkg.pagesList?.length || 8) - 1)}
+                onUpdatePkg={setPkg}
+                onOpenImagePicker={() => fileInputRef.current?.click()}
+                onNavigatePage={(idx) => setCurrentPage(idx)}
+              />
+            </div>
+          </div>
+
           {/* Page Navigator bar */}
           {!viewAll && (
             <div className="no-print flex items-center justify-between w-full max-w-[540px] bg-white dark:bg-[#14171d] px-3.5 py-2 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs text-xs">
@@ -980,7 +1182,7 @@ export function PackageBuilder({
                   Page {Math.min(currentPage, (pkg.pagesList?.length || 8) - 1) + 1} of{' '}
                   {pkg.pagesList?.length || 8}
                 </span>
-                <span className="text-[10px] uppercase font-bold text-[#111827] bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
+                <span className="text-[10px] uppercase font-bold text-[#2C8567] bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
                   {pkg.pagesList?.[currentPage]?.title || 'Page'}
                 </span>
               </div>
@@ -999,19 +1201,6 @@ export function PackageBuilder({
               </button>
             </div>
           )}
-
-          {/* Render Booklet Canvas Container */}
-          <div className="w-full flex justify-center px-1 sm:px-0 overflow-x-hidden">
-            <div className="w-full max-w-[540px]">
-              <PackageBooklet
-                pkg={pkg}
-                activePageIndex={viewAll ? undefined : Math.min(currentPage, (pkg.pagesList?.length || 8) - 1)}
-                onUpdatePkg={setPkg}
-                onOpenImagePicker={() => fileInputRef.current?.click()}
-                onNavigatePage={(idx) => setCurrentPage(idx)}
-              />
-            </div>
-          </div>
         </div>
       </div>
 

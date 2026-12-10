@@ -4,12 +4,13 @@ import Client from '@/models/Client';
 import Status from '@/models/Status';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { getCached, setCached } from '@/lib/serverCache';
-
-const CACHE_KEY = 'dashboard:recent-clients';
+import { getTenantId } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
+  const CACHE_KEY = `dashboard:recent-clients:${tenantId}`;
 
   const cached = getCached<unknown[]>(CACHE_KEY);
   if (cached) {
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
 
   try {
     await connectDB();
-    const clients = await Client.find({ isArchived: false })
+    const clients = await Client.find({ tenantId, isArchived: false })
       .select('-notes')
       .sort({ createdAt: -1 })
       .limit(5)

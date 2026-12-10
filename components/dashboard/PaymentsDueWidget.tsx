@@ -211,7 +211,7 @@ export function PaymentsDueWidget() {
         </div>
 
         {totalDueThisMonth > 0 && (
-          <div className="self-start sm:self-auto bg-amber-50 px-3.5 py-1.5 rounded-xl border-none">
+          <div className="self-start sm:self-auto bg-amber-50 px-3.5 py-1.5 rounded-2xl border-none">
             <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
               Total Outstanding
             </span>
@@ -234,7 +234,7 @@ export function PaymentsDueWidget() {
             {items.slice(0, 5).map((item, idx) => (
               <div
                 key={`${item.client._id}-${item.installment.id}-${idx}`}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2.5 rounded-xl transition-all"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2.5 rounded-2xl transition-all"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -295,7 +295,7 @@ export function PaymentsDueWidget() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleSendReminder(item)}
-                        className="h-8 text-xs text-emerald-800 border-emerald-200 hover:bg-emerald-50 px-2.5 sm:px-3 rounded-xl gap-1.5 font-bold shadow-2xs cursor-pointer"
+                        className="h-8 text-xs text-emerald-800 border-emerald-200 hover:bg-emerald-50 px-2.5 sm:px-3 rounded-2xl gap-1.5 font-bold shadow-2xs cursor-pointer"
                         title="Send WhatsApp payment reminder"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
@@ -307,7 +307,7 @@ export function PaymentsDueWidget() {
                       type="button"
                       size="sm"
                       onClick={() => handleQuickMarkPaid(item)}
-                      className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-xl font-bold shadow-xs cursor-pointer gap-1"
+                      className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-2xl font-bold shadow-xs cursor-pointer gap-1"
                       title="Mark installment paid"
                     >
                       <Check className="w-3.5 h-3.5" />

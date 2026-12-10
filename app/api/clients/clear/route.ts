@@ -7,11 +7,12 @@ import Project from '@/models/Project';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { handleApiError } from '@/lib/apiError';
 import { invalidateCache } from '@/lib/serverCache';
+import { getTenantId } from '@/lib/tenant';
 
-async function clearAllLeads() {
+async function clearAllLeads(tenantId: string) {
   await connectDB();
-  const clientsRes = await Client.deleteMany({});
-  const activitiesRes = await Activity.deleteMany({ clientId: { $exists: true } });
+  const clientsRes = await Client.deleteMany({ tenantId });
+  const activitiesRes = await Activity.deleteMany({ tenantId, clientId: { $exists: true } });
   const paymentsRes = await Payment.deleteMany({});
   const projectsRes = await Project.deleteMany({});
   invalidateCache();
@@ -25,11 +26,11 @@ async function clearAllLeads() {
 }
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
 
   try {
-    const stats = await clearAllLeads();
+    const stats = await clearAllLeads(getTenantId(user));
     return NextResponse.json({
       success: true,
       message: `All leads data removed (${stats.deletedClientsCount} leads cleared).`,
@@ -41,11 +42,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
 
   try {
-    const stats = await clearAllLeads();
+    const stats = await clearAllLeads(getTenantId(user));
     return NextResponse.json({
       success: true,
       message: `All leads data removed (${stats.deletedClientsCount} leads cleared).`,

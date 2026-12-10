@@ -123,7 +123,7 @@ export function DeleteClientModal({
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 style={{ backgroundColor: statusColor }}
-                className="w-8 h-8 rounded-xl text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs"
+                className="w-8 h-8 rounded-2xl text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs"
               >
                 {(activeClient.name || 'C').charAt(0).toUpperCase()}
               </div>
@@ -190,7 +190,7 @@ export function DeleteClientModal({
         </div>
 
         {/* Permanent Delete Option Checkbox */}
-        <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-neutral-800/60 transition-colors mb-5 select-none">
+        <label className="flex items-center gap-2.5 cursor-pointer p-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-neutral-800/60 transition-colors mb-5 select-none">
           <input
             type="checkbox"
             checked={isPermanent}
@@ -216,7 +216,7 @@ export function DeleteClientModal({
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={loading}
-            className="rounded-xl text-xs font-semibold px-4 h-10 border-gray-200 dark:border-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-neutral-300"
+            className="rounded-2xl text-xs font-semibold px-4 h-10 border-gray-200 dark:border-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-700 dark:text-neutral-300"
           >
             Cancel
           </Button>
@@ -225,7 +225,7 @@ export function DeleteClientModal({
             type="button"
             onClick={() => handleDelete()}
             disabled={loading}
-            className="rounded-xl text-xs font-bold px-4 h-10 bg-[var(--primary)] hover:opacity-90 active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md transition-all"
+            className="rounded-2xl text-xs font-bold px-4 h-10 bg-[var(--primary)] hover:opacity-90 active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md transition-all"
           >
             {loading ? (
               <>

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useContext, createContext } from 'react';
+import React, { useState, useEffect, useContext, createContext, useRef } from 'react';
 import { PackageData, TextStyleConfig, BookletPageItem, PageBackgroundConfig } from '@/types';
 import { DEFAULT_BOOKLET_PAGES } from '@/lib/defaultPackage';
 import {
@@ -91,8 +91,11 @@ function EditableSpan({
   onSelect,
 }: EditableSpanProps) {
   const bookletCtx = useContext(BookletContext);
+  const tagRef = useRef<HTMLElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const [liveOffset, setLiveOffset] = useState<{ x: number; y: number } | null>(null);
+  const justDraggedRef = useRef(false);
 
   const custom = bookletCtx?.textStyles?.[id];
   const baseOffsetX = custom?.offsetX || 0;
@@ -120,51 +123,63 @@ function EditableSpan({
     );
   }
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const target = e.currentTarget;
-    try {
-      target.setPointerCapture(e.pointerId);
-    } catch {}
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    // If actively typing inside the text element (and not clicking outer padding), allow normal text selection
+    if (isFocused && e.target === tagRef.current) {
+      return;
+    }
 
-    setIsDragging(true);
     const startX = e.clientX;
     const startY = e.clientY;
     const startOffsetX = currentX;
     const startOffsetY = currentY;
-
-    if (typeof document !== 'undefined') {
-      document.body.style.cursor = 'grabbing';
-      document.body.style.userSelect = 'none';
-    }
-
+    let moved = false;
     let latestX = startOffsetX;
     let latestY = startOffsetY;
 
     const onPointerMove = (moveEvent: PointerEvent) => {
-      moveEvent.preventDefault();
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
-      latestX = Math.round(startOffsetX + deltaX);
-      latestY = Math.round(startOffsetY + deltaY);
-      setLiveOffset({ x: latestX, y: latestY });
+
+      if (!moved && Math.hypot(deltaX, deltaY) > 4) {
+        moved = true;
+        justDraggedRef.current = true;
+        setIsDragging(true);
+        if (typeof window !== 'undefined') {
+          window.getSelection()?.removeAllRanges();
+        }
+        if (typeof document !== 'undefined') {
+          document.body.style.cursor = 'grabbing';
+          document.body.style.userSelect = 'none';
+        }
+      }
+
+      if (moved) {
+        moveEvent.preventDefault();
+        latestX = Math.round(startOffsetX + deltaX);
+        latestY = Math.round(startOffsetY + deltaY);
+        setLiveOffset({ x: latestX, y: latestY });
+      }
     };
 
-    const onPointerUp = (upEvent: PointerEvent) => {
-      try {
-        target.releasePointerCapture(upEvent.pointerId);
-      } catch {}
-      setIsDragging(false);
-      setLiveOffset(null);
-      bookletCtx?.onDragPosition(id, latestX, latestY);
-      if (typeof document !== 'undefined') {
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-      }
+    const onPointerUp = () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+
+      if (moved) {
+        setIsDragging(false);
+        setLiveOffset(null);
+        bookletCtx?.onDragPosition(id, latestX, latestY);
+        onSelect?.();
+        if (typeof document !== 'undefined') {
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        }
+        setTimeout(() => {
+          justDraggedRef.current = false;
+        }, 50);
+      }
     };
 
     window.addEventListener('pointermove', onPointerMove);
@@ -174,42 +189,56 @@ function EditableSpan({
 
   return (
     <span
-      className={`relative ${effectiveStyle.display === 'block' ? 'block' : 'inline-block'}`}
+      onPointerDown={handlePointerDown}
+      className={`relative ${effectiveStyle.display === 'block' ? 'block' : 'inline-block'} ${
+        isDragging ? 'cursor-grabbing' : isFocused ? '' : 'cursor-grab'
+      }`}
       style={{
         transform: effectiveStyle.transform,
         display: effectiveStyle.display,
       }}
     >
       <Tag
+        ref={tagRef as any}
         contentEditable
         suppressContentEditableWarning
-        className={`canva-editable relative transition-[border-color,background-color] duration-150 cursor-text select-text ${
+        className={`canva-editable relative transition-[border-color,background-color] duration-150 select-text ${
           isDragging
-            ? 'ring-2 ring-[#111827] bg-[#111827]/15 rounded shadow-lg'
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/15 rounded shadow-lg cursor-grabbing'
             : isSelected
-            ? 'ring-2 ring-[#111827] bg-[#111827]/10 rounded shadow-xs'
-            : 'hover:ring-1 hover:ring-[#111827]/40 hover:bg-[#111827]/5'
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/10 rounded shadow-xs cursor-text'
+            : 'hover:ring-1 hover:ring-[#2C8567]/40 hover:bg-[#2C8567]/5 cursor-grab'
         } ${className}`}
         style={{
           ...effectiveStyle,
           transform: undefined,
         }}
-        title="Click to edit text"
+        title="Drag to move • Click to edit text"
         onClick={(e: React.MouseEvent) => {
           e.stopPropagation();
+          if (justDraggedRef.current) {
+            e.preventDefault();
+            return;
+          }
           onSelect?.();
         }}
         onFocus={() => {
+          if (justDraggedRef.current) {
+            tagRef.current?.blur();
+            return;
+          }
+          setIsFocused(true);
           onSelect?.();
         }}
         onBlur={(e: React.FocusEvent<HTMLElement>) => {
+          setIsFocused(false);
           const clone = e.currentTarget.cloneNode(true) as HTMLElement;
           clone.querySelectorAll('.no-print').forEach((n) => n.remove());
           const text = clone.innerText;
           onChange(text);
         }}
         onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
-          if (!multiline && e.key === 'Enter') {
+          if (e.key === 'Escape' || (!multiline && e.key === 'Enter')) {
             e.preventDefault();
             (e.currentTarget as HTMLElement).blur();
           }
@@ -217,20 +246,6 @@ function EditableSpan({
       >
         {value || placeholder}
       </Tag>
-
-      {/* Move handle is an external sibling, never inside contentEditable, icon only */}
-      {isSelected && !isPrintMode && (
-        <span
-          role="button"
-          tabIndex={-1}
-          aria-label="Drag to reposition text"
-          title="Drag to reposition anywhere"
-          onPointerDown={handlePointerDown}
-          className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-[var(--primary)] hover:opacity-90 text-white shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing font-sans select-none touch-none hover:scale-110 active:scale-95 transition-all"
-        >
-          <Move className="w-3.5 h-3.5 pointer-events-none" />
-        </span>
-      )}
     </span>
   );
 }
@@ -491,15 +506,16 @@ export function PackageBooklet({
         ? (pkg.coverImage?.trim() || pageBg.image?.trim() || undefined)
         : (pageBg.image?.trim() || undefined);
 
-    const isDark = isDarkColor(effectiveBgColor) || Boolean(effectiveBgImage);
+    const isDark = isDarkColor(effectiveBgColor) || (Boolean(effectiveBgImage) && (pkg.designVariant || 'signature') !== 'minimal-grid');
     const textColorClass = isDark ? 'text-white' : 'text-[#2b2725]';
     const isLast = pageIdx === pagesList.length - 1;
+    const variant = pkg.designVariant || 'signature';
 
     return (
       <div
         key={page.id}
         className={`pdf-sheet ${isLast ? 'pdf-sheet-last' : ''} relative w-full ${
-          isPrintMode ? 'rounded-none shadow-none p-6' : 'aspect-[1/1.4142] rounded-xl shadow-xl p-5 sm:p-10 md:p-12'
+          isPrintMode ? 'rounded-none shadow-none p-6' : 'aspect-[1/1.4142] rounded-2xl shadow-xl p-5 sm:p-10 md:p-12'
         } overflow-hidden flex flex-col justify-between select-text transition-all mx-auto ${textColorClass}`}
         style={{
           backgroundColor: effectiveBgImage ? 'transparent' : effectiveBgColor,
@@ -513,7 +529,7 @@ export function PackageBooklet({
         }}
       >
         {/* Real image background layer: 100% supported by WebKit print engine without CORS/data-url blocking */}
-        {effectiveBgImage && (
+        {effectiveBgImage && variant !== 'minimal-grid' && (
           <img
             src={effectiveBgImage}
             alt="Page Background"
@@ -521,8 +537,19 @@ export function PackageBooklet({
             style={{ objectPosition: 'center' }}
           />
         )}
+        {/* Minimal Grid framed gallery photo */}
+        {effectiveBgImage && variant === 'minimal-grid' && page.type === 'cover' && (
+          <div className="absolute inset-x-7 sm:inset-x-10 top-16 bottom-20 z-0 rounded-sm overflow-hidden shadow-md border border-black/10 pointer-events-none">
+            <img
+              src={effectiveBgImage}
+              alt="Page Background"
+              className="w-full h-full object-cover"
+              style={{ objectPosition: 'center' }}
+            />
+          </div>
+        )}
         {/* Tint overlay: uses pure black with opacity for print to prevent WebKit print from rendering transparent gradients as black */}
-        {effectiveBgImage && (
+        {effectiveBgImage && variant !== 'minimal-grid' && (
           <div
             className="absolute inset-0 pointer-events-none z-0 print-cover-overlay"
             style={{
@@ -536,7 +563,27 @@ export function PackageBooklet({
             }}
           />
         )}
-        {/* Decorative inner border removed for cleaner look */}
+
+        {/* Editorial Split: Top magazine running header on inner pages */}
+        {variant === 'editorial-split' && page.type !== 'cover' && (
+          <div className="relative z-10 flex items-center justify-between border-b border-current/20 pb-2 mb-3 text-[9px] sm:text-[10px] tracking-[0.25em] uppercase opacity-70">
+            <span>0{pageIdx + 1} — {page.title || page.type}</span>
+            <span>{pkg.coverBrand || 'STUDIO'}</span>
+          </div>
+        )}
+
+        {/* Minimal Grid: Architectural hairline frame + badge header on inner pages */}
+        {variant === 'minimal-grid' && page.type !== 'cover' && (
+          <>
+            <div className="absolute inset-4 sm:inset-6 border border-current/15 pointer-events-none z-0" />
+            <div className="relative z-10 flex items-center justify-between px-2 pb-2 mb-2 text-[9px] sm:text-[10px] tracking-[0.22em] uppercase opacity-75">
+              <span className="px-2 py-0.5 border border-current/25 font-semibold">
+                {String(pageIdx + 1).padStart(2, '0')}
+              </span>
+              <span>{pkg.coverBrand || 'STUDIO'} • {page.title || page.type}</span>
+            </div>
+          </>
+        )}
 
         {/* Page Top Control Bar (Canva-Style: Page #, Background, Delete) */}
         {!isPrintMode && (
@@ -722,7 +769,135 @@ export function PackageBooklet({
         )}
 
         {/* PAGE 1: COVER */}
-        {page.type === 'cover' && (
+        {page.type === 'cover' && variant === 'editorial-split' && (
+          <>
+            <div className="relative z-10 flex items-center justify-between text-[9px] sm:text-[10px] tracking-[0.28em] uppercase opacity-80 border-b border-white/25 pb-3">
+              <span>ISSUE 01 • COLLECTION</span>
+              <span>{pkg.clientName ? `FOR ${pkg.clientName}` : 'BESPOKE PROPOSAL'}</span>
+            </div>
+
+            <div className="relative z-10 text-left my-auto pl-4 border-l-2 border-amber-300/80 space-y-2">
+              <h1 className={pCls('text-2xl sm:text-4xl tracking-[0.22em] uppercase drop-shadow-md', 'text-4xl tracking-[0.22em] uppercase')}>
+                <EditableSpan
+                  id="coverBrand"
+                  label="Brand Header"
+                  role="headline"
+                  value={pkg.coverBrand || 'STUDIO'}
+                  onChange={(val) => updateField('coverBrand', val)}
+                  style={getStyleFor('coverBrand', 'headline')}
+                  isSelected={selectedElement?.id === 'coverBrand'}
+                  onSelect={() => setSelectedElement({ id: 'coverBrand', label: 'Brand Header', role: 'headline' })}
+                  isPrintMode={isPrintMode}
+                />
+              </h1>
+              <p className={pCls('text-3xl sm:text-5xl drop-shadow-md block', 'text-5xl block')}>
+                <EditableSpan
+                  id="coverSubtitle"
+                  label="Cover Subtitle"
+                  role="script"
+                  value={pkg.coverSubtitle || 'Production'}
+                  onChange={(val) => updateField('coverSubtitle', val)}
+                  style={getStyleFor('coverSubtitle', 'script')}
+                  isSelected={selectedElement?.id === 'coverSubtitle'}
+                  onSelect={() => setSelectedElement({ id: 'coverSubtitle', label: 'Cover Subtitle', role: 'script' })}
+                  isPrintMode={isPrintMode}
+                />
+              </p>
+              <p className="text-[10px] sm:text-xs tracking-[0.2em] uppercase opacity-85 pt-2">
+                <EditableSpan
+                  id="clientName"
+                  label="Client / Proposal"
+                  role="body"
+                  value={pkg.clientName ? `Curated for ${pkg.clientName}` : 'Curated Proposal'}
+                  onChange={(val) => updateField('clientName', val.replace('Curated for ', ''))}
+                  style={getStyleFor('clientName', 'body')}
+                  isSelected={selectedElement?.id === 'clientName'}
+                  onSelect={() => setSelectedElement({ id: 'clientName', label: 'Client Text', role: 'body' })}
+                  isPrintMode={isPrintMode}
+                />
+              </p>
+            </div>
+
+            <div className="relative z-10 flex items-center justify-between text-[9px] sm:text-[10px] tracking-[0.22em] uppercase opacity-80 border-t border-white/25 pt-3">
+              <EditableSpan
+                id="coverFooterText"
+                label="Cover Footer"
+                role="body"
+                value={pkg.coverFooterText || `${pkg.coverBrand || 'STUDIO'} PRODUCTION.`}
+                onChange={(val) => updateField('coverFooterText', val)}
+                style={getStyleFor('coverFooterText', 'body')}
+                isSelected={selectedElement?.id === 'coverFooterText'}
+                onSelect={() => setSelectedElement({ id: 'coverFooterText', label: 'Cover Footer', role: 'body' })}
+                isPrintMode={isPrintMode}
+              />
+              <span>01 / 08</span>
+            </div>
+          </>
+        )}
+
+        {page.type === 'cover' && variant === 'minimal-grid' && (
+          <>
+            <div className="relative z-10 flex items-center justify-between px-2 pt-1 text-[#1f2937]">
+              <h1 className="text-xs sm:text-sm tracking-[0.28em] uppercase font-semibold">
+                <EditableSpan
+                  id="coverBrand"
+                  label="Brand Header"
+                  role="headline"
+                  value={pkg.coverBrand || 'STUDIO'}
+                  onChange={(val) => updateField('coverBrand', val)}
+                  style={getStyleFor('coverBrand', 'headline')}
+                  isSelected={selectedElement?.id === 'coverBrand'}
+                  onSelect={() => setSelectedElement({ id: 'coverBrand', label: 'Brand Header', role: 'headline' })}
+                  isPrintMode={isPrintMode}
+                />
+              </h1>
+              <span className="text-[10px] tracking-[0.22em] uppercase text-gray-500">
+                <EditableSpan
+                  id="clientName"
+                  label="Client / Proposal"
+                  role="body"
+                  value={pkg.clientName ? `Curated for ${pkg.clientName}` : 'Curated Proposal'}
+                  onChange={(val) => updateField('clientName', val.replace('Curated for ', ''))}
+                  style={getStyleFor('clientName', 'body')}
+                  isSelected={selectedElement?.id === 'clientName'}
+                  onSelect={() => setSelectedElement({ id: 'clientName', label: 'Client Text', role: 'body' })}
+                  isPrintMode={isPrintMode}
+                />
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-auto pt-3 flex items-center justify-between px-2 text-[#1f2937]">
+              <p className="text-xl sm:text-2xl">
+                <EditableSpan
+                  id="coverSubtitle"
+                  label="Cover Subtitle"
+                  role="script"
+                  value={pkg.coverSubtitle || 'Production'}
+                  onChange={(val) => updateField('coverSubtitle', val)}
+                  style={getStyleFor('coverSubtitle', 'script')}
+                  isSelected={selectedElement?.id === 'coverSubtitle'}
+                  onSelect={() => setSelectedElement({ id: 'coverSubtitle', label: 'Cover Subtitle', role: 'script' })}
+                  isPrintMode={isPrintMode}
+                />
+              </p>
+              <span className="text-[9px] sm:text-[10px] tracking-[0.22em] uppercase text-gray-500">
+                <EditableSpan
+                  id="coverFooterText"
+                  label="Cover Footer"
+                  role="body"
+                  value={pkg.coverFooterText || `${pkg.coverBrand || 'STUDIO'} PRODUCTION.`}
+                  onChange={(val) => updateField('coverFooterText', val)}
+                  style={getStyleFor('coverFooterText', 'body')}
+                  isSelected={selectedElement?.id === 'coverFooterText'}
+                  onSelect={() => setSelectedElement({ id: 'coverFooterText', label: 'Cover Footer', role: 'body' })}
+                  isPrintMode={isPrintMode}
+                />
+              </span>
+            </div>
+          </>
+        )}
+
+        {page.type === 'cover' && variant === 'signature' && (
           <>
             <div
               className={pCls(
@@ -1104,9 +1279,9 @@ export function PackageBooklet({
                       },
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10"
+                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10"
                 >
-                  <Plus className="w-3 h-3 text-[#111827]" /> Add Event
+                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Event
                 </button>
               )}
             </div>
@@ -1232,9 +1407,9 @@ export function PackageBooklet({
                       'New Deliverable Item',
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10"
+                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10"
                 >
-                  <Plus className="w-3 h-3 text-[#111827]" /> Add Item
+                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Item
                 </button>
               )}
             </div>
@@ -1466,9 +1641,9 @@ export function PackageBooklet({
                         },
                       ]);
                     }}
-                    className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
+                    className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
                   >
-                    <Plus className="w-3 h-3 text-[#111827]" /> Add Condition
+                    <Plus className="w-3 h-3 text-[#2C8567]" /> Add Condition
                   </button>
                 )}
               </div>
@@ -1644,9 +1819,9 @@ export function PackageBooklet({
                       },
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
+                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
                 >
-                  <Plus className="w-3 h-3 text-[#111827]" /> Add Milestone
+                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Milestone
                 </button>
               )}
             </div>
@@ -1789,9 +1964,9 @@ export function PackageBooklet({
                         'New policy or request point.',
                       ]);
                     }}
-                    className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
+                    className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
                   >
-                    <Plus className="w-3 h-3 text-[#111827]" /> Add Request
+                    <Plus className="w-3 h-3 text-[#2C8567]" /> Add Request
                   </button>
                 )}
               </div>
@@ -2137,9 +2312,9 @@ export function PackageBooklet({
             <button
               type="button"
               onClick={handleAddPage}
-              className="no-print py-1.5 px-3 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:text-[#111827] hover:border-[#111827]/50 flex items-center gap-1.5 shadow-2xs transition-all"
+              className="no-print py-1.5 px-3 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:text-[#2C8567] hover:border-[#2C8567]/50 flex items-center gap-1.5 shadow-2xs transition-all"
             >
-              <Plus className="w-3.5 h-3.5 text-[#111827]" />
+              <Plus className="w-3.5 h-3.5 text-[#2C8567]" />
               <span>Add New Page</span>
             </button>
           </div>
@@ -2155,9 +2330,9 @@ export function PackageBooklet({
             <button
               type="button"
               onClick={handleAddPage}
-              className="no-print py-2 px-4 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-semibold text-gray-700 hover:text-[#111827] hover:border-[#111827]/50 flex items-center gap-2 shadow-xs transition-all"
+              className="no-print py-2 px-4 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-semibold text-gray-700 hover:text-[#2C8567] hover:border-[#2C8567]/50 flex items-center gap-2 shadow-xs transition-all"
             >
-              <Plus className="w-4 h-4 text-[#111827]" />
+              <Plus className="w-4 h-4 text-[#2C8567]" />
               <span>Add New Page</span>
             </button>
           </div>

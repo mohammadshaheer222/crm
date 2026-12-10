@@ -264,7 +264,7 @@ export function PaymentInstallmentsCard({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
+              <span className="p-1.5 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
                 <IndianRupee className="w-4 h-4" />
               </span>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -277,10 +277,10 @@ export function PaymentInstallmentsCard({
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold">
+            <span className="px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-800 text-xs font-semibold">
               Collected: <strong className="font-mono text-sm ml-1">₹{totalCollected.toLocaleString('en-IN')}</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-semibold">
+            <span className="px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-900 text-xs font-semibold">
               Balance: <strong className="font-mono text-sm ml-1">₹{remainingBalance.toLocaleString('en-IN')}</strong>
             </span>
 
@@ -290,7 +290,7 @@ export function PaymentInstallmentsCard({
                   type="button"
                   size="sm"
                   onClick={handleOpenAddStage}
-                  className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
+                  className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   <span>Add Stage</span>
@@ -303,7 +303,7 @@ export function PaymentInstallmentsCard({
                     setActiveInvoiceInstallment(null);
                     setInvoiceModalOpen(true);
                   }}
-                  className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer"
+                  className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-2xl cursor-pointer"
                 >
                   <Receipt className="w-3.5 h-3.5" />
                   <span>Invoice</span>
@@ -313,7 +313,7 @@ export function PaymentInstallmentsCard({
                   variant="outline"
                   size="sm"
                   onClick={handleResetSchedule}
-                  className="h-8 px-2.5 text-xs text-gray-500 hover:text-gray-800 rounded-xl border-gray-200 cursor-pointer"
+                  className="h-8 px-2.5 text-xs text-gray-500 hover:text-gray-800 rounded-2xl border-gray-200 cursor-pointer"
                   title="Reset to standard 3-tier milestone split"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -386,7 +386,7 @@ export function PaymentInstallmentsCard({
                         <button
                           type="button"
                           onClick={() => handleOpenEditStage(inst)}
-                          className="p-1 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                          className="p-1 text-gray-400 hover:text-gray-700 rounded-2xl hover:bg-gray-100 transition-colors cursor-pointer"
                           title="Edit stage details"
                         >
                           <Edit2 className="w-3 h-3" />
@@ -395,7 +395,7 @@ export function PaymentInstallmentsCard({
                           <button
                             type="button"
                             onClick={() => handleDeleteStage(inst.id)}
-                            className="p-1 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                            className="p-1 text-gray-400 hover:text-red-600 rounded-2xl hover:bg-red-50 transition-colors cursor-pointer"
                             title="Delete stage"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -436,7 +436,7 @@ export function PaymentInstallmentsCard({
                           variant="ghost"
                           size="sm"
                           onClick={() => handleTogglePending(inst.id)}
-                          className="h-8 text-xs text-gray-500 hover:text-gray-800 rounded-xl cursor-pointer"
+                          className="h-8 text-xs text-gray-500 hover:text-gray-800 rounded-2xl cursor-pointer"
                         >
                           Undo
                         </Button>
@@ -448,7 +448,7 @@ export function PaymentInstallmentsCard({
                             setActiveInvoiceInstallment(inst);
                             setInvoiceModalOpen(true);
                           }}
-                          className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer"
+                          className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-2xl cursor-pointer"
                         >
                           <Receipt className="w-3.5 h-3.5" />
                           <span>Receipt</span>
@@ -458,7 +458,7 @@ export function PaymentInstallmentsCard({
                         type="button"
                         size="sm"
                         onClick={() => handleSendReceipt(inst)}
-                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white gap-1 px-3 rounded-xl font-semibold shadow-xs cursor-pointer"
+                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white gap-1 px-3 rounded-2xl font-semibold shadow-xs cursor-pointer"
                       >
                         <Receipt className="w-3.5 h-3.5" />
                         <span>Send WhatsApp</span>
@@ -470,7 +470,7 @@ export function PaymentInstallmentsCard({
                         type="button"
                         size="sm"
                         onClick={() => handleOpenMarkPaid(inst)}
-                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 font-semibold rounded-xl flex-1 justify-center shadow-xs cursor-pointer"
+                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 font-semibold rounded-2xl flex-1 justify-center shadow-xs cursor-pointer"
                       >
                         Mark Paid ✅
                       </Button>
@@ -482,7 +482,7 @@ export function PaymentInstallmentsCard({
                           setActiveInvoiceInstallment(inst);
                           setInvoiceModalOpen(true);
                         }}
-                        className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer shrink-0"
+                        className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-2xl cursor-pointer shrink-0"
                         title="Generate Quotation / Invoice"
                       >
                         <Receipt className="w-3.5 h-3.5" />
@@ -515,7 +515,7 @@ export function PaymentInstallmentsCard({
                 type="number"
                 value={paidAmountInput}
                 onChange={(e) => setPaidAmountInput(e.target.value)}
-                className="mt-1 font-mono text-base font-bold rounded-xl h-9"
+                className="mt-1 font-mono text-base font-bold rounded-2xl h-9"
               />
             </div>
 
@@ -529,7 +529,7 @@ export function PaymentInstallmentsCard({
                     key={method}
                     type="button"
                     onClick={() => setPaymentMethod(method)}
-                    className={`py-2 px-1 rounded-xl text-xs font-semibold uppercase border transition-all text-center cursor-pointer ${
+                    className={`py-2 px-1 rounded-2xl text-xs font-semibold uppercase border transition-all text-center cursor-pointer ${
                       paymentMethod === method
                         ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
                         : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
@@ -548,7 +548,7 @@ export function PaymentInstallmentsCard({
               variant="outline"
               size="sm"
               onClick={() => setMarkingPaidId(null)}
-              className="text-xs rounded-xl"
+              className="text-xs rounded-2xl"
             >
               Cancel
             </Button>
@@ -557,7 +557,7 @@ export function PaymentInstallmentsCard({
               size="sm"
               onClick={handleConfirmMarkPaid}
               disabled={saving}
-              className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+              className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
             >
               Confirm Received ✅
             </Button>
@@ -581,7 +581,7 @@ export function PaymentInstallmentsCard({
                 value={stageNameInput}
                 onChange={(e) => setStageNameInput(e.target.value)}
                 placeholder="e.g. Advance Booking, Shoot Day, Final Delivery"
-                className="h-9 text-xs rounded-xl"
+                className="h-9 text-xs rounded-2xl"
                 required
               />
             </div>
@@ -593,7 +593,7 @@ export function PaymentInstallmentsCard({
                 value={stageAmountInput}
                 onChange={(e) => setStageAmountInput(e.target.value)}
                 placeholder="0"
-                className="h-9 text-xs font-mono font-bold rounded-xl"
+                className="h-9 text-xs font-mono font-bold rounded-2xl"
                 required
               />
             </div>
@@ -604,7 +604,7 @@ export function PaymentInstallmentsCard({
                 value={stageDueDateInput}
                 onChange={(e) => setStageDueDateInput(e.target.value)}
                 placeholder="e.g. Paid at time of booking confirmation"
-                className="h-9 text-xs rounded-xl"
+                className="h-9 text-xs rounded-2xl"
               />
             </div>
 
@@ -614,7 +614,7 @@ export function PaymentInstallmentsCard({
                 variant="outline"
                 size="sm"
                 onClick={() => setStageModalOpen(false)}
-                className="text-xs rounded-xl"
+                className="text-xs rounded-2xl"
               >
                 Cancel
               </Button>
@@ -622,7 +622,7 @@ export function PaymentInstallmentsCard({
                 type="submit"
                 size="sm"
                 disabled={saving}
-                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-2xl"
               >
                 {editingStageId ? 'Save Changes' : 'Add Stage'}
               </Button>

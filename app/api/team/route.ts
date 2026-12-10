@@ -4,16 +4,23 @@ import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import Client from '@/models/Client';
 import { requireAuth, requireAdmin } from '@/lib/apiMiddleware';
+import { buildFreeTrialSubscription, DEFAULT_FREE_TRIAL_DAYS } from '@/lib/subscription';
+import { getTenantId } from '@/lib/tenant';
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
   try {
     await connectDB();
     const { searchParams } = new URL(request.url);
     const date = searchParams.get('date');
 
-    const users = await User.find({ isActive: { $ne: false } })
+    const users = await User.find({
+      isActive: { $ne: false },
+      role: { $ne: 'superadmin' },
+      $or: [{ _id: tenantId }, { parentAdminId: tenantId }],
+    })
       .select('-passwordHash')
       .sort({ createdAt: -1 })
       .lean();
@@ -22,8 +29,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: users });
     }
 
-    // Check conflict commitments on this date across active clients
+    // Check conflict commitments on this date across active clients in this tenant
     const overlappingClients = await Client.find({
+      tenantId,
       isArchived: false,
       $or: [{ date }, { dates: date }],
     })
@@ -90,18 +98,29 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { error } = await requireAdmin(request);
+  const { error, user: authUser } = await requireAdmin(request);
   if (error) return error;
   try {
     await connectDB();
-    const { name, email, password, role } = await request.json();
+    const { name, email, password, role, specialty, phone } = await request.json();
     if (!name || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required' }, { status: 400 });
     }
+    const safeRole = role === 'admin' ? 'admin' : 'staff';
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({ name, email, passwordHash, role: role || 'staff' });
+    const subscription = buildFreeTrialSubscription(DEFAULT_FREE_TRIAL_DAYS);
+    const user = await User.create({
+      name,
+      email,
+      passwordHash,
+      role: safeRole,
+      specialty: specialty || undefined,
+      phone: phone || undefined,
+      parentAdminId: getTenantId(authUser) || undefined,
+      subscription,
+    });
     return NextResponse.json(
-      { data: { _id: user._id, name: user.name, email: user.email, role: user.role } },
+      { data: { _id: user._id, name: user.name, email: user.email, role: user.role, subscription: user.subscription } },
       { status: 201 }
     );
   } catch (err: unknown) {

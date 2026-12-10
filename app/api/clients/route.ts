@@ -9,7 +9,8 @@ import { requireAuth } from '@/lib/apiMiddleware';
 import { generateId } from '@/lib/utils';
 import { ensureDefaultStatuses } from '@/lib/defaultStatuses';
 import { seedSampleClientsIfEmpty } from '@/lib/serverSeed';
-import { invalidateCache } from '@/lib/serverCache';
+import { getCached, setCached, invalidateCache } from '@/lib/serverCache';
+import { getTenantId } from '@/lib/tenant';
 import { z } from 'zod';
 
 const createClientSchema = z.object({
@@ -46,11 +47,23 @@ const createClientSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
   try {
-    await connectDB();
     const { searchParams } = new URL(request.url);
+    const cacheKey = `clients:list:${tenantId}:${searchParams.toString()}`;
+    const cached = getCached<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: {
+          'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+          'X-Cache': 'HIT',
+        },
+      });
+    }
+
+    await connectDB();
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
     const search = searchParams.get('search') || '';
@@ -61,7 +74,7 @@ export async function GET(request: NextRequest) {
     const sort = searchParams.get('sort') || 'newest';
     const archived = searchParams.get('archived') === 'true';
 
-    const query: Record<string, unknown> = { isArchived: archived ? true : { $ne: true } };
+    const query: Record<string, unknown> = { tenantId, isArchived: archived ? true : { $ne: true } };
     if (paymentStatus && paymentStatus !== 'all') {
       query.paymentStatus = paymentStatus;
     }
@@ -106,42 +119,65 @@ export async function GET(request: NextRequest) {
         : { createdAt: -1 };
 
     const skip = (page - 1) * limit;
-    const [clients, total] = await Promise.all([
+    const cachedStatuses = getCached<Array<{ _id: string; name: string; color?: string; whatsappMessage?: string }>>(
+      `statuses:list:${tenantId}`
+    );
+
+    const [clients, total, fetchedStatuses] = await Promise.all([
       Client.find(query)
         .select('-notes')
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
-        .populate('status', 'name color whatsappMessage')
-        .populate('createdBy', 'name')
         .lean(),
       Client.countDocuments(query),
+      cachedStatuses
+        ? Promise.resolve(cachedStatuses)
+        : Status.find({ tenantId }).select('name color whatsappMessage').lean(),
     ]);
+
+    const statusMap = new Map(
+      fetchedStatuses.map((s) => [
+        String(s._id),
+        {
+          _id: String(s._id),
+          name: s.name,
+          color: s.color || '#6366f1',
+          whatsappMessage: s.whatsappMessage || '',
+        },
+      ])
+    );
 
     // Ensure every client has a valid status object (fall back to default if dangling reference)
     const sanitizedClients = clients.map((c) => {
-      const statusObj =
-        c.status && typeof c.status === 'object' && 'name' in c.status ? c.status : null;
-      if (!statusObj) {
-        return {
-          ...c,
-          status: {
-            _id: 'default-new',
-            name: 'New',
-            color: '#6366f1',
-            whatsappMessage: '',
-          },
-        };
-      }
-      return c;
+      const statusIdStr = c.status ? String(c.status) : '';
+      const statusObj = statusMap.get(statusIdStr);
+      return {
+        ...c,
+        status: statusObj || {
+          _id: 'default-new',
+          name: 'New',
+          color: '#6366f1',
+          whatsappMessage: '',
+        },
+      };
     });
 
-    return NextResponse.json({
+    const responsePayload = {
       data: sanitizedClients,
       total,
       page,
       totalPages: Math.ceil(total / limit),
       limit,
+    };
+
+    setCached(cacheKey, responsePayload, 10000);
+
+    return NextResponse.json(responsePayload, {
+      headers: {
+        'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+        'X-Cache': 'MISS',
+      },
     });
   } catch (err: unknown) {
     console.error('Fetch clients error:', err);
@@ -156,6 +192,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
   try {
     await connectDB();
     const body = await request.json();
@@ -184,13 +221,13 @@ export async function POST(request: NextRequest) {
 
     let statusDoc = null;
     if (statusId && mongoose.Types.ObjectId.isValid(statusId)) {
-      statusDoc = await Status.findById(statusId);
+      statusDoc = await Status.findOne({ _id: statusId, tenantId });
     }
-    if (!statusDoc) statusDoc = await Status.findOne({ name: 'New' });
-    if (!statusDoc) statusDoc = await Status.findOne().sort({ order: 1 });
+    if (!statusDoc) statusDoc = await Status.findOne({ tenantId, name: 'New' });
+    if (!statusDoc) statusDoc = await Status.findOne({ tenantId }).sort({ order: 1 });
     if (!statusDoc) {
-      // Auto-recover default statuses if none exist
-      const seeded = await ensureDefaultStatuses();
+      // Auto-recover default statuses if none exist for this tenant
+      const seeded = await ensureDefaultStatuses(tenantId);
       statusDoc = seeded.find((s) => s.name === 'New') || seeded[0];
     }
     if (!statusDoc) {
@@ -245,11 +282,13 @@ export async function POST(request: NextRequest) {
         },
       ],
       createdBy: user!.userId,
+      tenantId,
     });
 
     await Activity.create({
       clientId: client._id,
       userId: user!.userId,
+      tenantId,
       action: 'client_created',
       description: `Client ${clientId} created`,
     });
@@ -270,11 +309,12 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   try {
     await connectDB();
-    const result = await Client.deleteMany({});
-    await Activity.deleteMany({ clientId: { $exists: true } });
+    const result = await Client.deleteMany({ tenantId });
+    await Activity.deleteMany({ tenantId, clientId: { $exists: true } });
     invalidateCache();
 
     return NextResponse.json({

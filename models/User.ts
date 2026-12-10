@@ -1,17 +1,50 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+export interface IUserSubscription {
+  plan: 'free_trial' | 'pro' | 'unlimited' | 'expired';
+  status: 'active' | 'expired' | 'suspended';
+  startDate?: Date;
+  expiresAt?: Date | null;
+  trialDays?: number;
+}
+
 export interface IUser extends Document {
   name: string;
   email: string;
   passwordHash: string;
-  role: 'admin' | 'staff';
+  role: 'superadmin' | 'admin' | 'staff';
   isActive: boolean;
+  studioName?: string;
+  specialty?: string;
+  phone?: string;
+  city?: string;
+  parentAdminId?: mongoose.Types.ObjectId;
+  subscription?: IUserSubscription;
   allowedNavItems?: string[];
   createdAt: Date;
   updatedAt: Date;
   comparePassword(password: string): Promise<boolean>;
 }
+
+const SubscriptionSchema = new Schema<IUserSubscription>(
+  {
+    plan: {
+      type: String,
+      enum: ['free_trial', 'pro', 'unlimited', 'expired'],
+      default: 'free_trial',
+    },
+    status: {
+      type: String,
+      enum: ['active', 'expired', 'suspended'],
+      default: 'active',
+    },
+    startDate: { type: Date, default: Date.now },
+    expiresAt: { type: Date, default: null },
+    trialDays: { type: Number, default: 30 },
+  },
+  { _id: false }
+);
 
 const UserSchema = new Schema<IUser>(
   {
@@ -24,8 +57,18 @@ const UserSchema = new Schema<IUser>(
       trim: true,
     },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ['admin', 'staff'], default: 'staff' },
+    role: {
+      type: String,
+      enum: ['superadmin', 'admin', 'staff'],
+      default: 'staff',
+    },
     isActive: { type: Boolean, default: true },
+    studioName: { type: String, trim: true },
+    specialty: { type: String, trim: true },
+    phone: { type: String, trim: true },
+    city: { type: String, trim: true },
+    parentAdminId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    subscription: { type: SubscriptionSchema, default: undefined },
     allowedNavItems: { type: [String], default: undefined },
   },
   { timestamps: true }
@@ -39,6 +82,11 @@ UserSchema.methods.comparePassword = async function (
 
 UserSchema.index({ email: 1 });
 UserSchema.index({ role: 1 });
+UserSchema.index({ parentAdminId: 1 });
+
+if (mongoose.models.User && !mongoose.models.User.schema.path('subscription')) {
+  delete mongoose.models.User;
+}
 
 const User: Model<IUser> =
   mongoose.models.User || mongoose.model<IUser>('User', UserSchema);

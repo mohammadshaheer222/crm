@@ -26,7 +26,7 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <Button
             asChild
-            className="w-full sm:w-auto bg-[#141414] hover:bg-black text-white rounded-xl px-5 py-2.5 text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all"
+            className="w-full sm:w-auto bg-[#141414] hover:bg-black text-white rounded-2xl px-5 py-2.5 text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all"
           >
             <Link href="/">
               <Home className="w-3.5 h-3.5 text-[#111827]" />
@@ -37,7 +37,7 @@ export default function NotFound() {
           <Button
             asChild
             variant="outline"
-            className="w-full sm:w-auto rounded-xl px-5 py-2.5 text-xs font-semibold border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800"
+            className="w-full sm:w-auto rounded-2xl px-5 py-2.5 text-xs font-semibold border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800"
           >
             <Link href="/clients">
               <span>View Clients</span>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import Requirement from '@/models/Requirement';
+import { requireAuth } from '@/lib/apiMiddleware';
+import { getTenantId } from '@/lib/tenant';
 
 const DEFAULT_REQUIREMENTS = [
   'Cinematic Wedding Film',
@@ -14,19 +16,33 @@ const DEFAULT_REQUIREMENTS = [
   'Live Streaming / LED Wall',
 ];
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const { error, user } = await requireAuth(req);
+  if (error) return error;
+  const tenantId = getTenantId(user);
   try {
     await connectDB();
-    let list = await Requirement.find({}).sort({ order: 1, createdAt: 1 });
+    let list = await Requirement.find({ tenantId }).sort({ order: 1, createdAt: 1 });
 
     if (list.length === 0) {
       const docs = DEFAULT_REQUIREMENTS.map((name, idx) => ({
         name,
         order: idx + 1,
         isDefault: true,
+        tenantId,
       }));
-      await Requirement.insertMany(docs);
-      list = await Requirement.find({}).sort({ order: 1, createdAt: 1 });
+      try {
+        await Requirement.insertMany(docs);
+      } catch (insertErr: unknown) {
+        const code = (insertErr as { code?: number })?.code;
+        if (code === 11000) {
+          await Requirement.collection.dropIndex('name_1').catch(() => null);
+          await Requirement.insertMany(docs);
+        } else {
+          throw insertErr;
+        }
+      }
+      list = await Requirement.find({ tenantId }).sort({ order: 1, createdAt: 1 });
     }
 
     return NextResponse.json({ success: true, data: list });
@@ -37,6 +53,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const { error, user } = await requireAuth(req);
+  if (error) return error;
+  const tenantId = getTenantId(user);
   try {
     await connectDB();
     const body = await req.json();
@@ -49,16 +68,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existing = await Requirement.findOne({ name: { $regex: new RegExp(`^${name}$`, 'i') } });
+    const existing = await Requirement.findOne({ tenantId, name: { $regex: new RegExp(`^${name}$`, 'i') } });
     if (existing) {
       return NextResponse.json({ success: true, data: existing });
     }
 
-    const count = await Requirement.countDocuments();
+    const count = await Requirement.countDocuments({ tenantId });
     const newReq = await Requirement.create({
       name,
       order: count + 1,
       isDefault: false,
+      tenantId,
     });
 
     return NextResponse.json({ success: true, data: newReq }, { status: 201 });

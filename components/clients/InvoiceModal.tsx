@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { formatDate } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 interface InvoiceModalProps {
@@ -41,23 +42,63 @@ export function InvoiceModal({
   client,
   installment,
 }: InvoiceModalProps) {
+  const { user } = useAuth();
   const [docType, setDocType] = useState<'INVOICE' | 'QUOTATION'>('INVOICE');
   const [isEditing, setIsEditing] = useState(false);
 
+  const buildLeadCol1 = (c?: Client) => {
+    if (c?.requirements && c.requirements.length > 0) {
+      return c.requirements.map((req) => ({
+        title: req,
+        desc: c.packageDetails || 'Included in booked package coverage',
+      }));
+    }
+    return [
+      {
+        title: c?.packageDetails || 'Photography & Cinema Coverage',
+        desc: c?.date ? `Scheduled for ${formatDate(c.date)}` : 'Full event coverage as agreed',
+      },
+    ];
+  };
+
+  const buildLeadCol2 = (c?: Client) => {
+    if (c?.deliverables && c.deliverables.length > 0) {
+      return c.deliverables.map((d) => ({
+        title: d.title,
+        desc: d.description || `Estimated delivery within ${d.targetDays} days`,
+      }));
+    }
+    return [
+      {
+        title: c?.packageDetails || 'Curated Digital Deliverables',
+        desc: 'High-resolution edited photos & films delivered via online gallery',
+      },
+    ];
+  };
+
+  const computePaidFromClient = (c?: Client, inst?: PaymentInstallment | null) => {
+    if (inst) return inst.paidAmount ?? inst.amount ?? 0;
+    if (c?.installments && c.installments.length > 0) {
+      const paidSum = c.installments
+        .filter((i) => i.status === 'paid')
+        .reduce((s, i) => s + (i.paidAmount ?? i.amount ?? 0), 0);
+      if (paidSum > 0) return paidSum;
+    }
+    return c?.advancePaid ?? 0;
+  };
+
+  const studioTitle = user?.studioName || user?.name || 'STUDIO PRODUCTIONS';
+  const studioLoc = [user?.city, user?.phone, user?.email].filter(Boolean).join(' • ') || 'Studio Address';
+
   // Editable Company / Studio Information
-  const [companyName, setCompanyName] = useState('STUDIO PRODUCTIONS');
-  const [companyAddress, setCompanyAddress] = useState(
-    '123 Studio Way, Suite 400'
-  );
-  const [companyGstin, setCompanyGstin] = useState(
-    'TAX-ID-12345678'
-  );
+  const [companyName, setCompanyName] = useState(studioTitle);
+  const [companyAddress, setCompanyAddress] = useState(studioLoc);
+  const [companyGstin, setCompanyGstin] = useState('TAX-ID-12345678');
 
   // Document Metadata
-  const [invoiceNo, setInvoiceNo] = useState(() => {
-    const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    return `${randomSuffix}`;
-  });
+  const [invoiceNo, setInvoiceNo] = useState(() =>
+    client?.clientId ? `INV-${client.clientId}` : `${Math.floor(100000 + Math.random() * 900000)}`
+  );
 
   const [invoiceDate, setInvoiceDate] = useState(() => {
     const today = new Date();
@@ -67,78 +108,91 @@ export function InvoiceModal({
   // Client & Event Details
   const [clientName, setClientName] = useState(() => client?.name || 'Client');
   const [clientPhone, setClientPhone] = useState(() => client?.phone || '');
-  const [eventDate, setEventDate] = useState(() => client?.date || '');
+  const [eventDate, setEventDate] = useState(() => client?.date || client?.dates?.[0] || '');
   const [venue, setVenue] = useState(
-    () => client?.location || client?.district || 'Grand Palace Convention Centre'
+    () => [client?.location, client?.district].filter(Boolean).join(', ') || 'TBD'
   );
 
-  // Deliverables / Menu Scope Section
+  // Deliverables / Scope Section
   const [scopeSectionTitle, setScopeSectionTitle] = useState('SERVICES & PACKAGE DELIVERABLES');
-  const [col1Header, setCol1Header] = useState('Creative Shoot Coverage');
-  const [col2Header, setCol2Header] = useState('Handcrafted Deliverables');
-  const [col1Items, setCol1Items] = useState([
-    { title: 'Candid & Traditional Photography', desc: 'Dual Sony FX3/A7IV Full-Frame Coverage with Prime Lenses' },
-    { title: 'Cinematic Wedding Film & Teaser', desc: '4K 60fps Color Graded Highlight Film + 60s Instagram Reel' },
-    { title: 'Drone & Audio Mastering', desc: 'DJI 4K Aerial Perspectives + Wireless Lav Audio Mastering' },
-  ]);
-  const [col2Items, setCol2Items] = useState([
-    { title: 'Flush-Mount Leather Album', desc: 'Handcrafted 250 GSM Silk Sheet Photobook (50-60 Pages)' },
-    { title: 'Curated Online Proofing Gallery', desc: 'High-Res Cloud Gallery link for couple to shortlist favorites' },
-    { title: 'Full Archive & Raw Backup', desc: 'Dual-SD redundant RAID backup + USB High-Speed Drive Handover' },
-  ]);
+  const [col1Header, setCol1Header] = useState('Shoot Coverage & Requirements');
+  const [col2Header, setCol2Header] = useState('Package Deliverables');
+  const [col1Items, setCol1Items] = useState(() => buildLeadCol1(client));
+  const [col2Items, setCol2Items] = useState(() => buildLeadCol2(client));
 
   // Commercial Line Items
   const [items, setItems] = useState<InvoiceItem[]>(() => [
     {
       id: '1',
-      description: client?.packageDetails || 'Signature Wedding Photography & 4K Cinema Coverage',
+      description:
+        client?.packageDetails ||
+        (client?.requirements?.length ? client.requirements.join(', ') : 'Photography & Cinema Package'),
       qty: 1,
-      rate: client?.workPrice || 150000,
+      rate: client?.workPrice ?? 0,
     },
   ]);
 
   // Installment Details
   const [installmentName, setInstallmentName] = useState(
-    () => installment?.name || 'Advance Booking Payment'
+    () => installment?.name || 'Advance / Payments Received'
   );
-  const [paidAmount, setPaidAmount] = useState<number>(
-    () => installment?.paidAmount || installment?.amount || client?.advancePaid || 50000
+  const [paidAmount, setPaidAmount] = useState<number>(() =>
+    computePaidFromClient(client, installment)
   );
-  const [paymentMode, setPaymentMode] = useState<string>(
-    () => (installment?.paymentMethod || 'Bank Transfer / UPI').toUpperCase()
-  );
+  const [paymentMode, setPaymentMode] = useState<string>(() => {
+    const paidInst = client?.installments?.find((i) => i.status === 'paid');
+    return (installment?.paymentMethod || paidInst?.paymentMethod || 'Bank Transfer / UPI').toUpperCase();
+  });
 
   // Bank Details
-  const [accountHolder, setAccountHolder] = useState('STUDIO PRODUCTIONS');
+  const [accountHolder, setAccountHolder] = useState(studioTitle);
   const [bankName, setBankName] = useState('Commercial Bank');
   const [accountNumber, setAccountNumber] = useState('123456789012');
   const [branchAndIfsc, setBranchAndIfsc] = useState('Main Branch & BANK0001234');
 
   const invoiceRef = useRef<HTMLDivElement>(null);
 
+  // Sync studio details when user loads
+  useEffect(() => {
+    if (user) {
+      const name = user.studioName || user.name || 'STUDIO PRODUCTIONS';
+      const addr = [user.city, user.phone, user.email].filter(Boolean).join(' • ');
+      setCompanyName(name);
+      if (addr) setCompanyAddress(addr);
+      setAccountHolder(name);
+    }
+  }, [user]);
+
   // Synchronize with passed client or installment
   useEffect(() => {
     if (client) {
+      setInvoiceNo(client.clientId ? `INV-${client.clientId}` : `${Math.floor(100000 + Math.random() * 900000)}`);
       setClientName(client.name || 'Client');
       setClientPhone(client.phone || '');
-      setEventDate(client.date || '');
-      setVenue(client.location || client.district || 'Grand Palace Convention Centre');
+      setEventDate(client.date || client.dates?.[0] || '');
+      setVenue([client.location, client.district].filter(Boolean).join(', ') || 'TBD');
+      setCol1Items(buildLeadCol1(client));
+      setCol2Items(buildLeadCol2(client));
       setItems([
         {
           id: '1',
-          description: client.packageDetails || 'Signature Wedding Photography & 4K Cinema Coverage',
+          description:
+            client.packageDetails ||
+            (client.requirements?.length ? client.requirements.join(', ') : 'Photography & Cinema Package'),
           qty: 1,
-          rate: client.workPrice || 150000,
+          rate: client.workPrice ?? 0,
         },
       ]);
     }
     if (installment) {
       setInstallmentName(installment.name);
-      setPaidAmount(installment.paidAmount || installment.amount || 0);
+      setPaidAmount(installment.paidAmount ?? installment.amount ?? 0);
       setPaymentMode((installment.paymentMethod || 'Bank Transfer / UPI').toUpperCase());
     } else if (client) {
-      setInstallmentName('Advance Booking Payment');
-      setPaidAmount(client.advancePaid || 0);
+      const paidInst = client.installments?.find((i) => i.status === 'paid');
+      setInstallmentName(paidInst?.name || 'Advance / Payments Received');
+      setPaidAmount(computePaidFromClient(client, null));
+      setPaymentMode((paidInst?.paymentMethod || 'Bank Transfer / UPI').toUpperCase());
     }
   }, [client, installment]);
 
@@ -146,29 +200,17 @@ export function InvoiceModal({
   const grandTotal = items.reduce((sum, item) => sum + (item.qty * item.rate), 0);
   const balanceDue = Math.max(0, grandTotal - paidAmount);
 
-  // Quick Reset to Studio Default
+  // Quick Reset to Lead & Studio Defaults
   const resetToStudioDefault = () => {
-    setCompanyName('STUDIO PRODUCTIONS');
-    setCompanyAddress('123 Studio Way, Suite 400');
-    setCompanyGstin('TAX-ID-12345678');
-    setAccountHolder('STUDIO PRODUCTIONS');
-    setBankName('Commercial Bank');
-    setAccountNumber('123456789012');
-    setBranchAndIfsc('Main Branch & BANK0001234');
+    setCompanyName(studioTitle);
+    setCompanyAddress(studioLoc);
+    setAccountHolder(studioTitle);
     setScopeSectionTitle('SERVICES & PACKAGE DELIVERABLES');
-    setCol1Header('Creative Shoot Coverage');
-    setCol2Header('Handcrafted Deliverables');
-    setCol1Items([
-      { title: 'Candid & Traditional Photography', desc: 'Dual Sony FX3/A7IV Full-Frame Coverage with Prime Lenses' },
-      { title: 'Cinematic Wedding Film & Teaser', desc: '4K 60fps Color Graded Highlight Film + 60s Instagram Reel' },
-      { title: 'Drone & Audio Mastering', desc: 'DJI 4K Aerial Perspectives + Wireless Lav Audio Mastering' },
-    ]);
-    setCol2Items([
-      { title: 'Flush-Mount Leather Album', desc: 'Handcrafted 250 GSM Silk Sheet Photobook (50-60 Pages)' },
-      { title: 'Curated Online Proofing Gallery', desc: 'High-Res Cloud Gallery link for couple to shortlist favorites' },
-      { title: 'Full Archive & Raw Backup', desc: 'Dual-SD redundant RAID backup + USB High-Speed Drive Handover' },
-    ]);
-    toast.success('Reset to Studio default details');
+    setCol1Header('Shoot Coverage & Requirements');
+    setCol2Header('Package Deliverables');
+    setCol1Items(buildLeadCol1(client));
+    setCol2Items(buildLeadCol2(client));
+    toast.success('Reset to current lead & studio details');
   };
 
   // Add & Remove Commercial items
@@ -234,11 +276,11 @@ export function InvoiceModal({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#111827] dark:text-white">
               Invoice & Quotation
             </span>
-            <div className="flex items-center bg-gray-200/80 dark:bg-neutral-800 p-0.5 rounded-lg text-xs font-bold">
+            <div className="flex items-center bg-gray-200/80 dark:bg-neutral-800 p-0.5 rounded-2xl text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setDocType('INVOICE')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-2xl transition-all cursor-pointer ${
                   docType === 'INVOICE'
                     ? 'bg-[#111827] dark:bg-white text-white dark:text-[#111827] shadow-xs'
                     : 'text-gray-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
@@ -249,7 +291,7 @@ export function InvoiceModal({
               <button
                 type="button"
                 onClick={() => setDocType('QUOTATION')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-2xl transition-all cursor-pointer ${
                   docType === 'QUOTATION'
                     ? 'bg-[#111827] dark:bg-white text-white dark:text-[#111827] shadow-xs'
                     : 'text-gray-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
@@ -266,7 +308,7 @@ export function InvoiceModal({
               variant="outline"
               size="sm"
               onClick={() => setIsEditing(!isEditing)}
-              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl border-gray-300 dark:border-neutral-700 cursor-pointer"
+              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-2xl border-gray-300 dark:border-neutral-700 cursor-pointer"
             >
               {isEditing ? (
                 <>
@@ -286,7 +328,7 @@ export function InvoiceModal({
               variant="outline"
               size="sm"
               onClick={handleShareWhatsApp}
-              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 cursor-pointer"
+              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-2xl border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>WhatsApp</span>
@@ -296,7 +338,7 @@ export function InvoiceModal({
               type="button"
               size="sm"
               onClick={handlePrint}
-              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white shadow-xs cursor-pointer"
+              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-2xl bg-[var(--primary)] hover:opacity-90 text-white shadow-xs cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Download PDF</span>
@@ -305,7 +347,7 @@ export function InvoiceModal({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -324,7 +366,7 @@ export function InvoiceModal({
               <button
                 type="button"
                 onClick={resetToStudioDefault}
-                className="px-2.5 py-1 text-[11px] font-semibold bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg hover:border-gray-400 text-gray-700 dark:text-neutral-300 cursor-pointer"
+                className="px-2.5 py-1 text-[11px] font-semibold bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-2xl hover:border-gray-400 text-gray-700 dark:text-neutral-300 cursor-pointer"
               >
                 Reset to Studio Defaults
               </button>
@@ -437,7 +479,7 @@ export function InvoiceModal({
                   variant="outline"
                   size="sm"
                   onClick={addItem}
-                  className="h-6 text-[10px] px-2 gap-1 rounded-md"
+                  className="h-6 text-[10px] px-2 gap-1 rounded-2xl"
                 >
                   <Plus className="w-3 h-3" />
                   Add Item

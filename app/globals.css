@@ -157,21 +157,21 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -47%) scale(0.95);
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 @keyframes modal-out {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translate(-50%, -47%) scale(0.95);
+    transform: translateY(8px) scale(0.97);
   }
 }
 
@@ -766,13 +766,13 @@ nav a.dark\:bg-white.bg-\[\#111827\] {
 }
 
 .canva-editable:hover {
-  background-color: rgba(17, 24, 39, 0.05);
-  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.3);
+  background-color: rgba(44, 133, 103, 0.08);
+  box-shadow: 0 0 0 1.5px rgba(44, 133, 103, 0.4);
 }
 
 .canva-editable:focus {
   background-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 0 0 2px #111827, 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 2px #2C8567, 0 4px 12px rgba(0, 0, 0, 0.1);
   color: #111827 !important;
   z-index: 20;
 }
@@ -892,12 +892,11 @@ nav a.dark\:bg-white.bg-\[\#111827\] {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     break-inside: avoid-page !important;
-    width: 100% !important;
+    width: 210mm !important;
     max-width: 210mm !important;
-    /* Safe printable height (248mm) calibrated for iPhone iOS Safari & WebKit AirPrint/PDF generator so bottom content never spills to an orphan page */
-    height: 248mm !important;
-    max-height: 248mm !important;
-    min-height: 0 !important;
+    height: 296mm !important;
+    min-height: 296mm !important;
+    max-height: 296mm !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border-radius: 0 !important;

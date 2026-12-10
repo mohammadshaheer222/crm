@@ -4,6 +4,7 @@ import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import { requireAdmin } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
+import { getTenantId } from '@/lib/tenant';
 
 export async function PATCH(
   request: NextRequest,
@@ -11,6 +12,7 @@ export async function PATCH(
 ) {
   const { error, user: authUser } = await requireAdmin(request);
   if (error) return error;
+  const tenantId = getTenantId(authUser);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -19,6 +21,13 @@ export async function PATCH(
 
   try {
     await connectDB();
+    const targetCheck = await User.findOne({
+      _id: id,
+      $or: [{ _id: tenantId }, { parentAdminId: tenantId }],
+    });
+    if (!targetCheck) {
+      return NextResponse.json({ error: 'User not found in your team' }, { status: 404 });
+    }
     const body = await request.json();
 
     // If new password is provided, securely hash it
@@ -68,7 +77,11 @@ export async function DELETE(
   try {
     await connectDB();
     // Prevent deleting the last admin
-    const targetUser = await User.findById(id);
+    const tenantId = getTenantId(authUser);
+    const targetUser = await User.findOne({
+      _id: id,
+      $or: [{ _id: tenantId }, { parentAdminId: tenantId }],
+    });
     if (!targetUser) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     if (targetUser.role === 'admin') {

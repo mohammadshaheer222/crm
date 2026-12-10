@@ -163,11 +163,11 @@ export function ClientList({
             </p>
 
             {/* View mode switcher: Text only in exact order: board, cards, list, calendar, map */}
-            <div className="flex items-center bg-gray-100/90 dark:bg-neutral-900/90 p-1 rounded-xl border border-gray-200/60 dark:border-neutral-800 self-start sm:self-auto overflow-x-auto max-w-full">
+            <div className="flex items-center bg-gray-100/90 dark:bg-neutral-900/90 p-1 rounded-2xl border border-gray-200/60 dark:border-neutral-800 self-start sm:self-auto overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => setViewMode('kanban')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'kanban'
                     ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
                     : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -178,7 +178,7 @@ export function ClientList({
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
                     : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -189,7 +189,7 @@ export function ClientList({
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'table'
                     ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
                     : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -200,7 +200,7 @@ export function ClientList({
               <button
                 type="button"
                 onClick={() => setViewMode('calendar')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'calendar'
                     ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
                     : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -211,7 +211,7 @@ export function ClientList({
               <button
                 type="button"
                 onClick={() => setViewMode('map')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'map'
                     ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
                     : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
@@ -465,14 +465,14 @@ export function ClientList({
                           <button
                             type="button"
                             onClick={(e) => handleDeleteClient(e, c)}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                             title="Delete client"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                           <Link
                             href={`/clients/${c._id}`}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors"
                             title="View client"
                           >
                             <ArrowRight className="w-4 h-4" />

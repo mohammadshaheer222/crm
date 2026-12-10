@@ -32,6 +32,14 @@ function LoginForm() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.code === 'SUBSCRIPTION_EXPIRED') {
+          const params = new URLSearchParams();
+          if (data.studioName) params.set('studio', data.studioName);
+          if (data.name) params.set('name', data.name);
+          const q = params.toString();
+          window.location.href = q ? `/subscription-expired?${q}` : '/subscription-expired';
+          return;
+        }
         throw new Error(data.error || 'Invalid credentials');
       }
 
@@ -82,7 +90,7 @@ function LoginForm() {
       </CardHeader>
       <CardContent>
         {isExpired && (
-          <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
             <span>Your session has expired. Please sign in again to continue.</span>
           </div>
@@ -123,7 +131,7 @@ function LoginForm() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
+          <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -162,7 +170,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center mb-8">
           <div className="flex items-center gap-1.5">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">CRM</h1>
-            <span className="text-sm font-bold text-[#111827] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+            <span className="text-sm font-bold text-[#111827] bg-emerald-50 px-2 py-0.5 rounded-2xl border border-emerald-200">
               Flow
             </span>
           </div>

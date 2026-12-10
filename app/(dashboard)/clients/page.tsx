@@ -159,7 +159,7 @@ export default function ClientsPage() {
               size="sm"
               disabled={seedingSample}
               onClick={handleSeedSampleLeads}
-              className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-xl border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 font-semibold text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
+              className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-2xl border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 font-semibold text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
             >
               <Sparkles className={`w-3.5 h-3.5 text-emerald-600 ${seedingSample ? 'animate-spin' : ''}`} />
               <span>{seedingSample ? 'Adding...' : 'Add Sample Leads'}</span>
@@ -170,7 +170,7 @@ export default function ClientsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 font-semibold text-xs hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
+            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-2xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 font-semibold text-xs hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-gray-500" />
             <span>Export</span>
@@ -182,7 +182,7 @@ export default function ClientsPage() {
               setPreselectedStatusId(undefined);
               setAddClientOpen(true);
             }}
-            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-2xl bg-[var(--primary)] hover:opacity-90 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Lead</span>
@@ -193,11 +193,11 @@ export default function ClientsPage() {
       {/* 2. Controls Toolbar: View Switcher (Text only) + Filters Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-[#14171d] p-2.5 sm:p-3 rounded-2xl shadow-xs animate-fade-up delay-75">
         {/* View Switcher: Text only in exact order: Board, Cards, List, Calendar, Map */}
-        <div className="flex items-center bg-gray-100/90 dark:bg-neutral-800/80 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
+        <div className="flex items-center bg-gray-100/90 dark:bg-neutral-800/80 p-1 rounded-2xl self-start sm:self-auto overflow-x-auto max-w-full">
           <button
             type="button"
             onClick={() => handleViewModeChange('kanban')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'kanban'
                 ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
@@ -208,7 +208,7 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('grid')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'grid'
                 ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
@@ -219,7 +219,7 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('table')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'table'
                 ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
@@ -230,7 +230,7 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('calendar')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'calendar'
                 ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
@@ -241,7 +241,7 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('map')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'map'
                 ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'

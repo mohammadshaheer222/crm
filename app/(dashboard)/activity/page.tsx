@@ -145,7 +145,7 @@ export default function ActivityPage() {
           variant="outline"
           size="sm"
           onClick={fetchActivities}
-          className="rounded-xl shadow-2xs font-semibold self-start sm:self-auto cursor-pointer"
+          className="rounded-2xl shadow-2xs font-semibold self-start sm:self-auto cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5 mr-1.5 text-[#111827]" />
           Refresh Feed
@@ -157,7 +157,7 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('all')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'all'
               ? 'bg-[#111827] text-white shadow-xs'
               : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
@@ -168,7 +168,7 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('stages')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'stages'
               ? 'bg-[#111827] text-white shadow-xs'
               : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
@@ -179,7 +179,7 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('notes')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'notes'
               ? 'bg-[#111827] text-white shadow-xs'
               : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
@@ -190,7 +190,7 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('payments')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'payments'
               ? 'bg-[#111827] text-white shadow-xs'
               : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
@@ -226,14 +226,14 @@ export default function ActivityPage() {
                 >
                   <div className="flex items-start gap-3.5">
                     {/* Action Icon Pill */}
-                    <div className="w-9 h-9 rounded-xl bg-gray-50 dark:bg-neutral-800 border border-gray-100 dark:border-neutral-700/80 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-9 h-9 rounded-2xl bg-gray-50 dark:bg-neutral-800 border border-gray-100 dark:border-neutral-700/80 flex items-center justify-center shrink-0 mt-0.5">
                       {config.icon}
                     </div>
 
                     <div className="space-y-1">
                       {/* Action Type & Description */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${config.badgeClass}`}>
+                        <span className={`px-2 py-0.5 rounded-2xl text-[11px] font-bold ${config.badgeClass}`}>
                           {config.label}
                         </span>
                         <p className="text-sm font-semibold text-gray-900 dark:text-white">
@@ -286,7 +286,7 @@ export default function ActivityPage() {
                 size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="rounded-xl text-xs font-semibold"
+                className="rounded-2xl text-xs font-semibold"
               >
                 Previous
               </Button>
@@ -298,7 +298,7 @@ export default function ActivityPage() {
                 size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="rounded-xl text-xs font-semibold"
+                className="rounded-2xl text-xs font-semibold"
               >
                 Next
               </Button>

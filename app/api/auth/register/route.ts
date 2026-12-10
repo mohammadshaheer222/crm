@@ -5,6 +5,8 @@ import User from '@/models/User';
 import { signToken } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
+import { buildFreeTrialSubscription, DEFAULT_FREE_TRIAL_DAYS } from '@/lib/subscription';
+import { ensureDefaultStatuses } from '@/lib/defaultStatuses';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -51,18 +53,23 @@ export async function POST(request: NextRequest) {
     const assignedRole = userCount === 0 ? 'admin' : 'staff';
 
     const passwordHash = await bcrypt.hash(password, 12);
+    const subscription = buildFreeTrialSubscription(DEFAULT_FREE_TRIAL_DAYS);
     const user = await User.create({
       name,
       email,
       passwordHash,
       role: assignedRole,
+      subscription,
     });
+
+    await ensureDefaultStatuses(user._id.toString());
 
     const token = await signToken({
       userId: user._id.toString(),
       email: user.email,
       role: user.role,
       name: user.name,
+      tenantId: user._id.toString(),
       allowedNavItems: user.allowedNavItems,
     });
 

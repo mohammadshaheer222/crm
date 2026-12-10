@@ -233,7 +233,7 @@ export function ClientQuickEditModal({
                             | 'fully-paid'
                         )
                       }
-                      className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                      className={`py-1.5 px-2 rounded-2xl text-xs font-medium border text-center transition-all ${
                         paymentStatus === p.key
                           ? 'border-[#111827] bg-[#111827]/10 text-[#111827] font-semibold ring-1 ring-[#111827]'
                           : `${p.color} hover:opacity-80`
@@ -257,7 +257,7 @@ export function ClientQuickEditModal({
                     key={s._id}
                     type="button"
                     onClick={() => setSelectedStatusId(s._id)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl border text-left transition-all ${
                       isSelected
                         ? 'border-[#111827] bg-[#111827]/5 ring-1 ring-[#111827]'
                         : 'border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800'
@@ -283,7 +283,7 @@ export function ClientQuickEditModal({
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9.5 text-xs bg-white dark:bg-[#101318] rounded-xl border border-gray-200 dark:border-neutral-800 px-3 text-gray-800 dark:text-white focus:outline-hidden focus:border-[#111827] transition-colors"
+                  className="w-full h-9.5 text-xs bg-white dark:bg-[#101318] rounded-2xl border border-gray-200 dark:border-neutral-800 px-3 text-gray-800 dark:text-white focus:outline-hidden focus:border-[#111827] transition-colors"
                 >
                   <option value="">Select District (Kerala & India)...</option>
                   <optgroup label="🌴 Kerala Districts">

@@ -12,9 +12,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Route permission protection for staff with restricted tabs (admins always have full access)
+  // Route permission protection for restricted tabs
   const allowed = user?.allowedNavItems;
-  const hasRestrictedNav = Boolean(user && user.role !== 'admin' && Array.isArray(allowed) && allowed.length > 0);
+  const hasRestrictedNav = Boolean(user && Array.isArray(allowed) && allowed.length > 0);
 
   const isCurrentPathBlocked = hasRestrictedNav && (() => {
     if (pathname === '/') {

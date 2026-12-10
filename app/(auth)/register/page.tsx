@@ -54,7 +54,7 @@ export default function RegisterPage() {
         <div className="flex flex-col items-center mb-8">
           <div className="flex items-center gap-1.5">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">CRM</h1>
-            <span className="text-sm font-bold text-[#111827] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+            <span className="text-sm font-bold text-[#111827] bg-emerald-50 px-2 py-0.5 rounded-2xl border border-emerald-200">
               Flow
             </span>
           </div>
@@ -71,7 +71,7 @@ export default function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 p-3 bg-blue-50 rounded-lg flex items-start gap-2.5 text-xs text-blue-700">
+            <div className="mb-4 p-3 bg-blue-50 rounded-2xl flex items-start gap-2.5 text-xs text-blue-700">
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-blue-600" />
               <span>
                 First registered user receives <strong>Admin</strong> role with full system management permissions.
@@ -126,7 +126,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
+              <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />

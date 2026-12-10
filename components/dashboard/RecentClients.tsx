@@ -32,7 +32,7 @@ export function RecentClients({ clients }: RecentClientsProps) {
           asChild
           variant="ghost"
           size="sm"
-          className="text-xs text-gray-500 hover:text-[#111827] rounded-xl font-bold h-8 px-2.5"
+          className="text-xs text-gray-500 hover:text-[#111827] rounded-2xl font-bold h-8 px-2.5"
         >
           <Link href="/clients" className="flex items-center gap-1">
             <span>View All</span>
@@ -54,7 +54,7 @@ export function RecentClients({ clients }: RecentClientsProps) {
                 <Link
                   key={client._id}
                   href={`/clients/${client._id}`}
-                  className="py-3 px-2 flex items-center justify-between hover:bg-gray-50/80 dark:hover:bg-neutral-800/60 rounded-xl transition-all group gap-2"
+                  className="py-3 px-2 flex items-center justify-between hover:bg-gray-50/80 dark:hover:bg-neutral-800/60 rounded-2xl transition-all group gap-2"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-[#111827] truncate transition-colors">

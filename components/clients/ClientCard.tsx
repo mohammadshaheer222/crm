@@ -162,7 +162,7 @@ export function ClientCard({
                 <button
                   type="button"
                   onClick={(e) => e.stopPropagation()}
-                  className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                  className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
                   title="Lead actions"
                 >
                   <MoreVertical className="w-4 h-4" />

@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/db';
 import Client from '@/models/Client';
 import Status from '@/models/Status';
 import { requireAuth } from '@/lib/apiMiddleware';
+import { getTenantId } from '@/lib/tenant';
 
 export interface CalendarShootEvent {
   _id: string;
@@ -25,8 +26,9 @@ export interface CalendarShootEvent {
 }
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   try {
     await connectDB();
@@ -35,6 +37,7 @@ export async function GET(request: NextRequest) {
     const targetDate = searchParams.get('date'); // e.g. "2026-11-21"
 
     const clients = await Client.find({
+      tenantId,
       isArchived: false,
       $or: [
         { date: { $exists: true, $nin: ['', null] } },

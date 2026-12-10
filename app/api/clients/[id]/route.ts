@@ -8,13 +8,15 @@ import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
 import { invalidateCache } from '@/lib/serverCache';
 import { getSampleLeadById } from '@/lib/sampleLeads';
+import { getTenantId } from '@/lib/tenant';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error } = await requireAuth(request);
+  const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -27,7 +29,7 @@ export async function GET(
 
   try {
     await connectDB();
-    const client = await Client.findById(id)
+    const client = await Client.findOne({ _id: id, tenantId })
       .populate('status', 'name color whatsappMessage')
       .populate('createdBy', 'name email')
       .populate('assignedTo', 'name email')
@@ -47,6 +49,7 @@ export async function PATCH(
 ) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -59,6 +62,7 @@ export async function PATCH(
         const newClient = await Client.create({
           ...restDemo,
           ...body,
+          tenantId,
           createdBy: user?.userId,
         });
         return NextResponse.json({ data: newClient });
@@ -92,7 +96,7 @@ export async function PATCH(
       crew,
     } = body;
 
-    const client = await Client.findById(id);
+    const client = await Client.findOne({ _id: id, tenantId });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
     if (name !== undefined) client.name = typeof name === 'string' ? name.trim() : name;
@@ -138,13 +142,14 @@ export async function PATCH(
     if (statusId) {
       let newStatus = null;
       if (isValidObjectId(statusId)) {
-        newStatus = await Status.findById(statusId);
+        newStatus = await Status.findOne({ _id: statusId, tenantId });
       }
       if (!newStatus) {
         // Fallback: match by status name or alias (e.g., 'stat-open' -> 'Open')
         const rawStr = String(statusId).trim();
         const cleanName = rawStr.replace(/^stat-/, '').replace(/-/g, ' ');
         newStatus = await Status.findOne({
+          tenantId,
           $or: [
             { name: { $regex: new RegExp(`^${rawStr}$`, 'i') } },
             { name: { $regex: new RegExp(`^${cleanName}$`, 'i') } },
@@ -183,6 +188,7 @@ export async function PATCH(
               await Activity.create({
                 clientId: client._id,
                 userId: safeUserId,
+                tenantId,
                 action: 'status_changed',
                 description: `Status changed to "${newStatus.name}"`,
               });
@@ -214,6 +220,7 @@ export async function DELETE(
 ) {
   const { error, user } = await requireAuth(request);
   if (error) return error;
+  const tenantId = getTenantId(user);
 
   const { id } = await params;
   if (!isValidObjectId(id)) {
@@ -237,12 +244,13 @@ export async function DELETE(
         );
       }
 
-      const client = await Client.findByIdAndDelete(id);
+      const client = await Client.findOneAndDelete({ _id: id, tenantId });
       if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
       await Activity.create({
         clientId: client._id,
         userId: user!.userId,
+        tenantId,
         action: 'client_deleted',
         description: `Client "${client.name || 'Client'}" permanently deleted`,
       });
@@ -253,12 +261,13 @@ export async function DELETE(
     }
 
     // Soft-archive for standard staff and producers
-    const client = await Client.findByIdAndUpdate(id, { isArchived: true }, { new: true });
+    const client = await Client.findOneAndUpdate({ _id: id, tenantId }, { isArchived: true }, { new: true });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
     await Activity.create({
       clientId: client._id,
       userId: user!.userId,
+      tenantId,
       action: 'client_archived',
       description: 'Client archived',
     });

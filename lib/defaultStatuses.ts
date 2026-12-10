@@ -90,16 +90,38 @@ export const DEFAULT_STATUSES = [
   },
 ];
 
-export async function ensureDefaultStatuses(): Promise<IStatus[]> {
+export async function ensureDefaultStatuses(tenantId?: string): Promise<IStatus[]> {
+  const filter = tenantId ? { tenantId } : {};
   try {
-    const count = await Status.countDocuments();
-    // Only insert initial default statuses when the collection is completely empty.
-    // Never auto-upsert or recreate statuses that the user intentionally deleted!
-    if (count === 0) {
-      await Status.insertMany(DEFAULT_STATUSES);
+    const activeCount = await Status.countDocuments({ ...filter, isActive: { $ne: false } });
+    if (activeCount === 0) {
+      const docs = DEFAULT_STATUSES.map((s) => (tenantId ? { ...s, tenantId } : s));
+      try {
+        await Status.insertMany(docs, { ordered: false });
+      } catch (insertErr: unknown) {
+        const errMsg = insertErr instanceof Error ? insertErr.message : String(insertErr);
+        const code = (insertErr as { code?: number })?.code;
+        if (code === 11000 || errMsg.includes('11000') || errMsg.includes('duplicate key')) {
+          const indexes = await Status.collection.indexes().catch(() => []);
+          for (const idx of indexes) {
+            if (idx.unique && idx.name && idx.name !== '_id_') {
+              await Status.collection.dropIndex(idx.name).catch(() => null);
+            }
+          }
+          await Status.insertMany(docs, { ordered: false }).catch(async () => {
+            for (const doc of docs) {
+              await Status.create(doc).catch(() => null);
+            }
+          });
+        } else {
+          for (const doc of docs) {
+            await Status.create(doc).catch(() => null);
+          }
+        }
+      }
     }
   } catch (err) {
     console.warn('ensureDefaultStatuses warning:', err);
   }
-  return Status.find({ isActive: true }).sort({ order: 1 });
+  return Status.find({ ...filter, isActive: { $ne: false } }).sort({ order: 1 });
 }
