@@ -52,6 +52,7 @@ interface ClientListProps {
   onAddClient: () => void;
   onAddClientForStatus?: (statusId: string) => void;
   onClientUpdated?: (updated: Client) => void;
+  onSelectClient?: (client: Client) => void;
   onOpenCallIntake?: (statusId?: string) => void;
   sort?: string;
   search?: string;
@@ -71,6 +72,7 @@ export function ClientList({
   onAddClient,
   onAddClientForStatus,
   onClientUpdated,
+  onSelectClient,
   onOpenCallIntake,
   sort,
   search,
@@ -240,6 +242,7 @@ export function ClientList({
             clients={clients}
             statuses={statuses}
             onClientUpdated={handleUpdated}
+            onSelectClient={onSelectClient}
             onAddClientForStatus={onAddClientForStatus}
             onOpenCallIntake={onOpenCallIntake}
             sort={sort}
@@ -255,6 +258,7 @@ export function ClientList({
                 key={client._id}
                 client={overrides[client._id] ?? client}
                 statuses={statuses}
+                onSelectClient={onSelectClient}
                 onUpdated={handleUpdated}
                 onDeleted={handleDeleted}
               />
@@ -262,7 +266,7 @@ export function ClientList({
           </div>
         ) : (
           /* Table View */
-          <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100/90 dark:border-neutral-800 overflow-x-auto shadow-[0_2px_16px_rgba(0,0,0,0.03)] dark:shadow-none">
+          <div className="bg-white dark:bg-[#14171d] rounded-[10px] border-0 overflow-x-auto shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50/70 dark:bg-neutral-900/60 border-b border-gray-100 dark:border-neutral-800">
@@ -270,7 +274,7 @@ export function ClientList({
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Phone</TableHead>
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#111827]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#111827] dark:text-white" />
                       Event Date
                     </div>
                   </TableHead>
@@ -293,13 +297,13 @@ export function ClientList({
                   const isNewSt = (currentStName || '').toLowerCase() === 'new';
 
                   return (
-                    <TableRow key={c._id} className="hover:bg-gray-50/60">
+                    <TableRow key={c._id} className="hover:bg-gray-50/60 dark:hover:bg-neutral-800/40">
                       {/* Name */}
                       <TableCell className="max-w-[200px]">
                         <button
                           type="button"
                           onClick={(e) => openEdit(e, c, 'name')}
-                          className="text-left w-full font-bold text-[#141414] hover:text-[#111827] transition-colors truncate block"
+                          className="text-left w-full font-bold text-[#141414] dark:text-white hover:text-[#111827] dark:hover:text-neutral-200 transition-colors truncate block"
                           title="Click to edit name"
                         >
                           {c.name || <span className="text-gray-400 italic font-normal">+ Add name</span>}

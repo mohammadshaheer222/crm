@@ -4,16 +4,19 @@ import React, { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Phone,
-  Mail,
+  Calendar,
+  MapPin,
+  Copy,
   MoreVertical,
   Plus,
   MessageCircle,
   Trash2,
   Edit2,
   ExternalLink,
+  ArrowRight,
 } from 'lucide-react';
 import { Client, Status } from '@/types';
-import { getInitials } from '@/lib/utils';
+import { getInitials, formatDate, timeAgo } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
 import { toast } from 'sonner';
@@ -32,6 +35,7 @@ interface KanbanBoardProps {
   clients: Client[];
   statuses: Status[];
   onClientUpdated?: (updated: Client) => void;
+  onSelectClient?: (client: Client) => void;
   onAddClientForStatus?: (statusId: string) => void;
   onOpenCallIntake?: (statusId?: string) => void;
   sort?: string;
@@ -40,20 +44,6 @@ interface KanbanBoardProps {
   district?: string;
 }
 
-// Default columns matching the screenshot exactly
-const DEFAULT_SCREENSHOT_STATUSES: Status[] = [
-  { _id: 'stat-new', name: 'New', color: '#6366f1', order: 1, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-active', name: 'Active', color: '#22c55e', order: 2, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-pending', name: 'Pending', color: '#f59e0b', order: 3, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-followup', name: 'Follow-up', color: '#a855f7', order: 4, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-confirmed', name: 'Confirmed', color: '#06b6d4', order: 5, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-inprogress', name: 'In Progress', color: '#3b82f6', order: 6, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-completed', name: 'Completed', color: '#10b981', order: 7, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-paymentpending', name: 'Payment Pending', color: '#f97316', order: 8, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-cancelled', name: 'Cancelled', color: '#ef4444', order: 9, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-onhold', name: 'On Hold', color: '#64748b', order: 10, isDefault: true, isActive: true, createdAt: '' },
-];
-
 import { SAMPLE_SCREENSHOT_LEADS } from '@/lib/sampleLeads';
 export { SAMPLE_SCREENSHOT_LEADS };
 
@@ -61,6 +51,7 @@ export function KanbanBoard({
   clients: initialClients,
   statuses,
   onClientUpdated,
+  onSelectClient,
   onAddClientForStatus,
   onOpenCallIntake,
   sort = 'newest',
@@ -71,12 +62,8 @@ export function KanbanBoard({
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  // If user has defined statuses, use them, but ensure standard order or fallback
   const effectiveStatuses = useMemo(() => {
-    if (statuses && statuses.length >= 3) {
-      return statuses;
-    }
-    return DEFAULT_SCREENSHOT_STATUSES;
+    return statuses || [];
   }, [statuses]);
 
   // Use real client leads from database, with filtering & sorting applied
@@ -384,19 +371,25 @@ export function KanbanBoard({
         </div>
 
         {/* Horizontally Scrollable Kanban Pipeline */}
+        {effectiveStatuses.length === 0 ? (
+          <div className="bg-white dark:bg-[#14171d] rounded-[10px] p-8 text-center shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
+            <p className="text-sm font-semibold text-gray-600 dark:text-neutral-300">
+              No lead stages configured yet.
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              Add stages in Lead Stage Settings to build your pipeline.
+            </p>
+          </div>
+        ) : (
         <div className="w-full overflow-x-auto visible-horizontal-scrollbar pb-4 pt-1">
           <div className="flex flex-row gap-4 sm:gap-5 items-start w-max min-w-full">
             {effectiveStatuses.map((status) => {
               const columnClients = columns[String(status._id)] || [];
               const isDragOver = dragOverStatusId === status._id;
 
-              // Determine status dot color matching the screenshot
-              let dotColor = status.color || '#3B82F6';
-              const lowerName = status.name.toLowerCase();
-              if (lowerName === 'new') dotColor = '#F97316'; // orange
-              else if (lowerName === 'open') dotColor = '#3B82F6'; // blue
-              else if (lowerName.includes('progress')) dotColor = '#EAB308'; // yellow
-              else if (lowerName.includes('deal') || lowerName.includes('confirmed')) dotColor = '#06B6D4'; // cyan
+              // Use configured status color
+              const dotColor = status.color || '#6366f1';
+              const isSettledStage = /^(booked|confirmed|lost)$/i.test(status.name.trim());
 
               return (
                 <div
@@ -404,37 +397,44 @@ export function KanbanBoard({
                   onDragOver={(e) => handleDragOverColumn(e, status._id)}
                   onDragLeave={(e) => handleDragLeaveColumn(e, status._id)}
                   onDrop={(e) => handleDrop(e, status)}
-                  className={`flex flex-col gap-3 rounded-2xl transition-all duration-200 w-[280px] sm:w-[305px] shrink-0 ${
+                  className={`flex flex-col gap-3 rounded-[10px] transition-all duration-200 w-[280px] sm:w-[305px] shrink-0 ${
                     isDragOver
-                      ? 'ring-2 ring-[#111827] bg-red-50/20 dark:bg-red-950/20 rounded-2xl p-1'
+                      ? 'ring-2 ring-[#111827] dark:ring-white bg-gray-100/40 dark:bg-neutral-800/30 rounded-[10px] p-1'
                       : ''
                   }`}
                 >
-                {/* Column Header: Clean white card / pill matching screenshot */}
-                <div className="bg-white dark:bg-[#14171d] rounded-2xl border-none px-4 py-3 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: dotColor }}
-                    />
-                    <h3 className="font-bold text-sm text-gray-800 dark:text-neutral-100">
-                      {status.name}
-                    </h3>
-                  </div>
+                {/* Column Header */}
+                <div className="bg-white dark:bg-[#14171d] rounded-[10px] border-none px-4 py-3 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: dotColor }}
+                      />
+                      <h3 className="font-bold text-sm text-gray-900 dark:text-neutral-100 truncate">
+                        {status.name}
+                      </h3>
+                    </div>
 
-                  <span className="text-xs font-medium text-gray-400 dark:text-neutral-400">
-                    {columnClients.length} Leads
-                  </span>
+                    <span className="text-[11px] font-bold tabular-nums bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 px-2 py-0.5 rounded-[10px] shrink-0">
+                      {columnClients.length} Leads
+                    </span>
+                  </div>
+                  {isSettledStage && (
+                    <p className="text-[10px] font-medium text-gray-400 dark:text-neutral-500">
+                      Moves to Confirmed &amp; Lost table after 7 days
+                    </p>
+                  )}
                 </div>
 
                 {/* Column Lead Cards */}
                 <div className="flex flex-col gap-3.5 min-h-[400px]">
                   {columnClients.length === 0 ? (
                     <div
-                      className={`flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed transition-all ${
+                      className={`flex flex-col items-center justify-center p-8 text-center rounded-[10px] border border-dashed transition-all ${
                         isDragOver
-                          ? 'border-[#111827] bg-red-50/30 dark:bg-red-950/20 text-[#111827]'
-                          : 'border-gray-200/70 dark:border-neutral-800 bg-white/40 dark:bg-neutral-900/20 text-gray-400'
+                          ? 'border-[#111827] dark:border-white bg-gray-100/50 dark:bg-neutral-800/40 text-[#111827] dark:text-white'
+                          : 'border-gray-200/70 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/30 text-gray-400'
                       }`}
                     >
                       <p className="text-xs font-normal">
@@ -443,7 +443,7 @@ export function KanbanBoard({
                       <button
                         type="button"
                         onClick={() => onAddClientForStatus?.(status._id)}
-                        className="mt-2 text-xs font-semibold text-[#111827] hover:underline inline-flex items-center gap-1"
+                        className="mt-2 text-xs font-semibold text-[#111827] dark:text-white hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> Add lead
                       </button>
@@ -451,13 +451,13 @@ export function KanbanBoard({
                   ) : (
                     columnClients.map((client) => {
                       const isDragging = draggingClientId === client._id;
-                      const emailDisplay =
-                        client.email ||
-                        (client.name
-                          ? `${client.name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@example.com`
-                          : 'lead@example.com');
-                      const phoneDisplay = client.phone || '603 555-0123';
-                      const formattedTime = 'Today 10:30PM';
+                      const phoneDisplay = client.phone || 'No phone';
+                      const locationText = client.district || client.location;
+                      const subtitle = client.date
+                        ? formatDate(client.date)
+                        : client.createdAt
+                        ? timeAgo(client.createdAt)
+                        : 'New inquiry';
 
                       return (
                         <div
@@ -467,30 +467,42 @@ export function KanbanBoard({
                           onDragEnd={handleDragEnd}
                           onClick={() => {
                             if (!isDragging) {
-                              router.push(`/clients/${client._id}`);
+                              if (onSelectClient) {
+                                onSelectClient(client);
+                              } else {
+                                router.push(`/clients/${client._id}`);
+                              }
                             }
                           }}
-                          className={`bg-white dark:bg-[#14171d] rounded-2xl border-none p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all cursor-pointer select-none group flex flex-col justify-between ${
-                            isDragging ? 'opacity-40 scale-95 ring-2 ring-[#111827] rotate-1' : ''
+                          className={`bg-white dark:bg-[#14171d] rounded-[10px] border-none p-4 shadow-[0_8px_30px_rgb(0,0,0,0.02)] card-hover transition-all cursor-pointer select-none group flex flex-col justify-between gap-3 ${
+                            isDragging ? 'opacity-40 scale-95 ring-2 ring-[#111827] dark:ring-white rotate-1' : ''
                           }`}
                         >
-                          <div>
-                            {/* Card Top: Avatar + Name + Today 10:30PM + Three Dots Menu */}
-                            <div className="flex items-start justify-between gap-3 mb-3.5">
-                              <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <Avatar className="h-10 w-10 rounded-full border border-gray-100 dark:border-neutral-700 shrink-0 shadow-2xs">
-                                  <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} />
-                                  <AvatarFallback className="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-neutral-800 dark:to-neutral-900 text-gray-700 dark:text-neutral-200 font-bold text-xs">
+                          <div className="space-y-3">
+                            {/* Card Top: Avatar + Name + Date/Time + Three Dots Menu */}
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <Avatar className="h-9 w-9 rounded-[10px] shrink-0">
+                                  <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} className="rounded-[10px]" />
+                                  <AvatarFallback className="rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 font-bold text-xs">
                                     {client.name ? getInitials(client.name) : 'LD'}
                                   </AvatarFallback>
                                 </Avatar>
 
                                 <div className="min-w-0 flex-1">
-                                  <h4 className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-[#111827] transition-colors truncate">
+                                  <div className="flex items-center gap-1.5">
+                                    {client.clientId && (
+                                      <span className="text-[10px] font-bold text-gray-400 dark:text-neutral-500 shrink-0">
+                                        {client.clientId}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h4 className="font-bold text-sm text-gray-900 dark:text-white transition-colors truncate">
                                     {client.name || 'Unnamed Lead'}
                                   </h4>
-                                  <p className="text-[11px] text-gray-400 dark:text-neutral-500 font-normal mt-0.5">
-                                    {formattedTime}
+                                  <p className="text-[11px] text-gray-400 dark:text-neutral-400 font-medium mt-0.5 flex items-center gap-1 truncate">
+                                    <Calendar className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">{subtitle}</span>
                                   </p>
                                 </div>
                               </div>
@@ -501,13 +513,13 @@ export function KanbanBoard({
                                   <button
                                     type="button"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                                    className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                                     title="Lead actions"
                                   >
                                     <MoreVertical className="w-4 h-4" />
                                   </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>
+                                <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]" onClick={(e) => e.stopPropagation()}>
                                   <DropdownMenuItem
                                     onClick={() => {
                                       router.push(`/clients/${client._id}`);
@@ -542,24 +554,90 @@ export function KanbanBoard({
                               </DropdownMenu>
                             </div>
 
-                            {/* Contact Info (Phone matching screenshot) */}
-                            <div className="space-y-2 mb-4 text-xs">
-                              <div className="flex items-center gap-2.5 text-gray-500 dark:text-neutral-400">
-                                <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                <span className="truncate">{phoneDisplay}</span>
+                            {/* Compact Info Box */}
+                            <div className="bg-gray-50/80 dark:bg-neutral-800/40 rounded-[10px] px-2.5 py-2 space-y-1.5 text-xs">
+                              <div className="flex items-center justify-between gap-2 text-gray-600 dark:text-neutral-300">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                  <span className="truncate font-medium">{phoneDisplay}</span>
+                                </div>
+                                {client.phone && (
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigator.clipboard?.writeText(client.phone || '');
+                                        toast.success('Phone number copied');
+                                      }}
+                                      className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-700/60 transition-colors cursor-pointer"
+                                      title="Copy phone number"
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleWhatsAppClick(e, client)}
+                                      className="p-1 rounded-[10px] text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+                                      title="Message on WhatsApp"
+                                    >
+                                      <MessageCircle className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
                               </div>
+                              {locationText && (
+                                <div className="flex items-center gap-2 text-gray-500 dark:text-neutral-400">
+                                  <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                  <span className="truncate">{locationText}</span>
+                                </div>
+                              )}
+                              {typeof client.workPrice === 'number' && client.workPrice > 0 && (
+                                <div className="flex items-center justify-between pt-1 border-t border-gray-200/50 dark:border-neutral-700/40">
+                                  <span className="text-[11px] text-gray-400 font-medium">Rate</span>
+                                  <span className="text-xs font-extrabold tabular-nums text-gray-800 dark:text-neutral-200">
+                                    ₹{client.workPrice.toLocaleString('en-IN')}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {/* Bottom Row: Status Tag Pill */}
-                          <div className="pt-2 flex items-center justify-between">
+                          {/* Bottom Row: Full-Width Status Selector + Manual Move for Booked/Lost */}
+                          <div className="pt-1 space-y-1.5">
                             <StatusBadge
                               status={client.status}
                               size="sm"
                               variant="tag"
+                              fullWidth
                               statuses={effectiveStatuses}
                               onStatusChange={(newStatus) => handleStatusChange(client, newStatus)}
                             />
+                            {isSettledStage && (
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  try {
+                                    const res = await fetch(`/api/clients/${client._id}`, {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ movedToSettled: true }),
+                                    });
+                                    if (!res.ok) throw new Error('Failed');
+                                    setDeletedIds((prev) => [...prev, client._id]);
+                                    onClientUpdated?.(client);
+                                    toast.success('Moved to Confirmed & Lost table');
+                                  } catch {
+                                    toast.error('Could not move lead');
+                                  }
+                                }}
+                                className="w-full h-7 px-2.5 rounded-[8px] bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200/80 dark:hover:bg-neutral-700 text-[11px] font-bold text-gray-700 dark:text-neutral-200 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                              >
+                                <span>Move to Table</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -571,6 +649,7 @@ export function KanbanBoard({
           })}
           </div>
         </div>
+        )}
       </div>
 
       {/* Shared Quick Edit Modal */}

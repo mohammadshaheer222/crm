@@ -93,6 +93,10 @@ export interface Client {
   deliverables?: DeliverableMilestone[];
   installments?: PaymentInstallment[];
   crew?: CrewAssignment[];
+  followUpDate?: string;
+  followUpTime?: string;
+  followUpReason?: string;
+  movedToSettled?: boolean;
   notes: Note[];
   status: Status | string;
   statusHistory: StatusHistory[];

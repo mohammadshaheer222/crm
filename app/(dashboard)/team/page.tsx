@@ -251,16 +251,20 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-up">
+    <div className="space-y-5 pb-10 font-sans">
+      {/* Clean Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">Team</h1>
-          <p className="text-sm text-gray-500 dark:text-neutral-400 mt-1">
+          <h1 className="text-2xl sm:text-[26px] font-extrabold text-gray-900 dark:text-white tracking-tight">Team</h1>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-medium mt-0.5">
             Manage your crew, assign roles, and handle staff access accounts.
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)} className="flex items-center gap-1.5 shadow-sm">
+        <Button
+          size="sm"
+          onClick={() => setAddOpen(true)}
+          className="flex items-center gap-1.5 bg-[var(--primary)] hover:opacity-90 text-white rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] px-4 h-9 text-xs sm:text-sm font-bold cursor-pointer self-start sm:self-auto shrink-0"
+        >
           <Plus className="w-4 h-4" />
           Add Member
         </Button>
@@ -269,7 +273,7 @@ export default function TeamPage() {
       {loading ? (
         <TableLoadingSkeleton rows={5} cols={5} />
       ) : (
-        <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 overflow-hidden shadow-sm animate-fade-up delay-75">
+        <div className="bg-white dark:bg-[#14171d] rounded-[10px] border-0 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.02)] animate-fade-up delay-75">
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50/50">

@@ -80,9 +80,19 @@ export default function PackagesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-10 font-sans">
+      {/* Clean Page Header */}
+      <div className="no-print animate-fade-up">
+        <h1 className="text-2xl sm:text-[26px] font-extrabold text-gray-900 dark:text-white tracking-tight">
+          Packages
+        </h1>
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-medium mt-0.5">
+          Build, customize, and export client proposal packages.
+        </p>
+      </div>
+
       {/* Saved Packages Ribbon (No-print) */}
-      <div className="no-print bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-xs">
+      <div className="no-print bg-white dark:bg-[#14171d] p-3 sm:p-4 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
         {/* Mobile View: Clean Select Dropdown (NO horizontal scroll) */}
         <div className="flex sm:hidden items-center gap-2 w-full">
           <div className="flex-1 min-w-0">

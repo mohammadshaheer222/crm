@@ -94,6 +94,10 @@ export async function PATCH(
       deliverables,
       installments,
       crew,
+      followUpDate,
+      followUpTime,
+      followUpReason,
+      movedToSettled,
     } = body;
 
     const client = await Client.findOne({ _id: id, tenantId });
@@ -114,6 +118,10 @@ export async function PATCH(
     if (advancePaid !== undefined) client.advancePaid = Number(advancePaid) || 0;
     if (paymentStatus !== undefined) client.paymentStatus = paymentStatus;
     if (deliverables !== undefined) client.deliverables = deliverables;
+    if (followUpDate !== undefined) client.followUpDate = followUpDate;
+    if (followUpTime !== undefined) client.followUpTime = followUpTime;
+    if (followUpReason !== undefined) client.followUpReason = typeof followUpReason === 'string' ? followUpReason.trim() : followUpReason;
+    if (movedToSettled !== undefined) client.movedToSettled = Boolean(movedToSettled);
 
     if (installments !== undefined) {
       client.installments = installments;
@@ -164,6 +172,9 @@ export async function PATCH(
 
         if (newStatus._id.toString() !== currentStatusStr) {
           client.status = newStatus._id as mongoose.Types.ObjectId;
+          if (!/^(booked|confirmed|lost)$/i.test(newStatus.name.trim())) {
+            client.movedToSettled = false;
+          }
 
           const safeUserId: mongoose.Types.ObjectId =
             user?.userId && isValidObjectId(user.userId)

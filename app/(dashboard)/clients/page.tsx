@@ -6,6 +6,7 @@ import { useClients, useStatuses } from '@/hooks/useClients';
 import { ClientList, ViewMode } from '@/components/clients/ClientList';
 import { ClientFilters } from '@/components/clients/ClientFilters';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
+import { ClientSidebarDrawer } from '@/components/clients/ClientSidebarDrawer';
 import { Button } from '@/components/ui/button';
 import { CardLoadingSkeleton } from '@/components/shared/LoadingSkeleton';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ export default function ClientsPage() {
     try {
       const params = new URLSearchParams(window.location.search);
       const urlView = params.get('view') as ViewMode | null;
-      if (urlView && ['kanban', 'grid', 'table', 'calendar', 'map'].includes(urlView)) {
+      if (urlView && ['kanban', 'table', 'calendar', 'map'].includes(urlView)) {
         setViewMode(urlView);
       } else {
         setViewMode('kanban');
@@ -52,6 +53,7 @@ export default function ClientsPage() {
 
   // Modal state
   const [addClientOpen, setAddClientOpen] = useState(false);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [preselectedStatusId, setPreselectedStatusId] = useState<string | undefined>(undefined);
 
   const handleAddClientForStatus = useCallback((statusId?: string) => {
@@ -72,6 +74,7 @@ export default function ClientsPage() {
     page: viewMode === 'kanban' || viewMode === 'map' ? 1 : page,
     limit,
     archived: showArchived,
+    scope: showArchived ? undefined : 'pipeline',
   });
 
   const loading = (clientsLoading || statusesLoading) && clients.length === 0;
@@ -143,10 +146,10 @@ export default function ClientsPage() {
       {/* 1. Page Header: Title & Primary Actions on the same single line on mobile */}
       <div className="flex items-center justify-between gap-2 w-full animate-fade-up">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight truncate">
+          <h1 className="text-2xl sm:text-[26px] font-extrabold text-gray-900 dark:text-white tracking-tight truncate">
             Leads
           </h1>
-          <span className="text-xs font-bold text-gray-500 bg-gray-100 dark:bg-neutral-800 px-2.5 py-0.5 rounded-full shrink-0">
+          <span className="text-xs font-bold tabular-nums text-gray-500 dark:text-neutral-300 bg-white dark:bg-[#14171d] shadow-[0_8px_30px_rgb(0,0,0,0.02)] px-2.5 py-0.5 rounded-[10px] shrink-0">
             {total > 0 ? total : clients.length}
           </span>
         </div>
@@ -159,7 +162,7 @@ export default function ClientsPage() {
               size="sm"
               disabled={seedingSample}
               onClick={handleSeedSampleLeads}
-              className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-2xl border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 font-semibold text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
+              className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-[10px] border-0 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-semibold text-xs hover:bg-emerald-100/80 dark:hover:bg-emerald-950/60 shadow-[0_8px_30px_rgb(0,0,0,0.02)] cursor-pointer"
             >
               <Sparkles className={`w-3.5 h-3.5 text-emerald-600 ${seedingSample ? 'animate-spin' : ''}`} />
               <span>{seedingSample ? 'Adding...' : 'Add Sample Leads'}</span>
@@ -170,7 +173,7 @@ export default function ClientsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-2xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 font-semibold text-xs hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
+            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-[10px] border-0 bg-white dark:bg-[#14171d] text-gray-700 dark:text-neutral-200 font-semibold text-xs hover:bg-gray-50 dark:hover:bg-neutral-800 shadow-[0_8px_30px_rgb(0,0,0,0.02)] cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-gray-500" />
             <span>Export</span>
@@ -182,7 +185,7 @@ export default function ClientsPage() {
               setPreselectedStatusId(undefined);
               setAddClientOpen(true);
             }}
-            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-2xl bg-[var(--primary)] hover:opacity-90 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-[10px] bg-[var(--primary)] hover:opacity-90 text-white font-bold text-xs shadow-[0_8px_30px_rgb(0,0,0,0.02)] transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Lead</span>
@@ -191,15 +194,15 @@ export default function ClientsPage() {
       </div>
 
       {/* 2. Controls Toolbar: View Switcher (Text only) + Filters Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-[#14171d] p-2.5 sm:p-3 rounded-2xl shadow-xs animate-fade-up delay-75">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-[#14171d] p-2.5 sm:p-3 rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] animate-fade-up delay-75">
         {/* View Switcher: Text only in exact order: Board, Cards, List, Calendar, Map */}
-        <div className="flex items-center bg-gray-100/90 dark:bg-neutral-800/80 p-1 rounded-2xl self-start sm:self-auto overflow-x-auto max-w-full">
+        <div className="flex items-center bg-gray-100/80 dark:bg-neutral-800/80 p-1 rounded-[10px] self-start sm:self-auto overflow-x-auto max-w-full">
           <button
             type="button"
             onClick={() => handleViewModeChange('kanban')}
-            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'kanban'
-                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
             }`}
           >
@@ -207,21 +210,10 @@ export default function ClientsPage() {
           </button>
           <button
             type="button"
-            onClick={() => handleViewModeChange('grid')}
-            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-              viewMode === 'grid'
-                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
-                : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
-            }`}
-          >
-            Cards
-          </button>
-          <button
-            type="button"
             onClick={() => handleViewModeChange('table')}
-            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'table'
-                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
             }`}
           >
@@ -230,9 +222,9 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('calendar')}
-            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'calendar'
-                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
             }`}
           >
@@ -241,9 +233,9 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleViewModeChange('map')}
-            className={`px-3 py-1.5 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'map'
-                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-[#1a1e27] text-[#111827] dark:text-white shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
                 : 'text-gray-500 hover:text-gray-900 dark:text-neutral-400'
             }`}
           >
@@ -317,6 +309,7 @@ export default function ClientsPage() {
               setPreselectedStatusId(undefined);
               setAddClientOpen(true);
             }}
+            onSelectClient={(c) => setSelectedClientId(c._id)}
             onAddClientForStatus={handleAddClientForStatus}
             sort={sort}
             search={search}
@@ -332,6 +325,19 @@ export default function ClientsPage() {
         onOpenChange={setAddClientOpen}
         defaultStatusId={preselectedStatusId}
         onSuccess={() => {
+          refetch();
+        }}
+      />
+
+      {/* Right-Side Lead Details Sidebar */}
+      <ClientSidebarDrawer
+        clientId={selectedClientId}
+        statuses={statuses}
+        open={!!selectedClientId}
+        onOpenChange={(isOpen) => !isOpen && setSelectedClientId(null)}
+        onUpdated={() => refetch()}
+        onDeleted={() => {
+          setSelectedClientId(null);
           refetch();
         }}
       />

@@ -116,9 +116,9 @@ function formatFriendlyDate(dateStr: string) {
     const date = new Date(y, m - 1, d);
     if (isNaN(date.getTime())) return '';
     return date.toLocaleDateString('en-IN', {
-      weekday: 'short',
       day: 'numeric',
       month: 'short',
+      year: 'numeric',
     });
   } catch {
     return '';
@@ -880,7 +880,7 @@ export function QuickAddClient({
                         }`}
                       />
                       {dates[0] && formatFriendlyDate(dates[0]) && (
-                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded pointer-events-none border border-emerald-200/60 hidden sm:inline">
+                        <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-[8px] inline-block mt-1">
                           {formatFriendlyDate(dates[0])}
                         </span>
                       )}

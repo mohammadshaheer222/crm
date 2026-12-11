@@ -6,9 +6,9 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function generateId(prefix: string): string {
-  const timestamp = Date.now().toString(36).toUpperCase();
-  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `${prefix}-${timestamp}-${random}`;
+  const timePart = Date.now().toString(36).slice(-4).toUpperCase();
+  const randomPart = Math.random().toString(36).substring(2, 4).toUpperCase();
+  return `${prefix}-${timePart}${randomPart}`;
 }
 
 export function formatCurrency(amount: number): string {

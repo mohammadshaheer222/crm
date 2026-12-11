@@ -182,9 +182,9 @@ export function PaymentsDueWidget() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl shadow-xs border-none bg-white p-5">
+      <div className="rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] border-none bg-white dark:bg-[#14171d] p-5">
         <div className="flex items-center gap-2">
-          <IndianRupee className="w-4 h-4 text-[#111827] animate-pulse" />
+          <IndianRupee className="w-4 h-4 text-[#111827] dark:text-white animate-pulse" />
           <p className="text-xs text-gray-400 font-medium">Checking pending collections...</p>
         </div>
       </div>
@@ -192,10 +192,10 @@ export function PaymentsDueWidget() {
   }
 
   return (
-    <div className="rounded-2xl shadow-xs border-none bg-white dark:bg-[#14171d] flex flex-col justify-between overflow-hidden p-5 sm:p-6 space-y-4">
+    <div className="rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] border-none bg-white dark:bg-[#14171d] flex flex-col justify-between overflow-hidden p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-3 border-b border-gray-100 dark:border-neutral-800">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center font-bold shrink-0 border border-gray-200/80 dark:border-neutral-700/80">
+          <div className="w-9 h-9 rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center font-bold shrink-0">
             <IndianRupee className="w-4 h-4" />
           </div>
           <div>
@@ -211,11 +211,11 @@ export function PaymentsDueWidget() {
         </div>
 
         {totalDueThisMonth > 0 && (
-          <div className="self-start sm:self-auto bg-amber-50 px-3.5 py-1.5 rounded-2xl border-none">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+          <div className="self-start sm:self-auto bg-amber-50 dark:bg-amber-950/40 px-3.5 py-1.5 rounded-[10px] border-none">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
               Total Outstanding
             </span>
-            <p className="text-base sm:text-lg font-black font-mono text-amber-900 leading-tight">
+            <p className="text-base sm:text-lg font-extrabold tabular-nums text-amber-900 dark:text-amber-200 leading-tight">
               ₹{totalDueThisMonth.toLocaleString('en-IN')}
             </p>
           </div>
@@ -234,7 +234,7 @@ export function PaymentsDueWidget() {
             {items.slice(0, 5).map((item, idx) => (
               <div
                 key={`${item.client._id}-${item.installment.id}-${idx}`}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2.5 rounded-2xl transition-all"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-neutral-800/50 -mx-2 px-2.5 rounded-[10px] transition-all"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -284,7 +284,7 @@ export function PaymentsDueWidget() {
 
                 {/* Amount and Mobile Actions */}
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-100">
-                  <span className="text-base sm:text-lg font-black font-mono text-gray-900 dark:text-white">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-gray-900 dark:text-white">
                     ₹{item.installment.amount.toLocaleString('en-IN')}
                   </span>
 
@@ -295,7 +295,7 @@ export function PaymentsDueWidget() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleSendReminder(item)}
-                        className="h-8 text-xs text-emerald-800 border-emerald-200 hover:bg-emerald-50 px-2.5 sm:px-3 rounded-2xl gap-1.5 font-bold shadow-2xs cursor-pointer"
+                        className="h-8 text-xs text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 px-2.5 sm:px-3 rounded-[10px] gap-1.5 font-bold cursor-pointer"
                         title="Send WhatsApp payment reminder"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
@@ -307,7 +307,7 @@ export function PaymentsDueWidget() {
                       type="button"
                       size="sm"
                       onClick={() => handleQuickMarkPaid(item)}
-                      className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-2xl font-bold shadow-xs cursor-pointer gap-1"
+                      className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-[10px] font-bold shadow-[0_8px_30px_rgb(0,0,0,0.02)] cursor-pointer gap-1"
                       title="Mark installment paid"
                     >
                       <Check className="w-3.5 h-3.5" />

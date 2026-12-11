@@ -12,6 +12,7 @@ interface UseClientsOptions {
   archived?: boolean;
   paymentStatus?: string;
   district?: string;
+  scope?: 'pipeline' | 'confirmed-lost' | 'followups';
 }
 
 interface ClientsCachePayload {
@@ -37,6 +38,7 @@ export function useClients(options: UseClientsOptions = {}) {
     options.archived ? 'true' : 'false',
     options.paymentStatus || '',
     options.district || '',
+    options.scope || '',
   ].join(':');
 
   const initialCached = clientsQueryCache.get(cacheKey);
@@ -67,6 +69,7 @@ export function useClients(options: UseClientsOptions = {}) {
       if (options.archived) params.set('archived', 'true');
       if (options.paymentStatus && options.paymentStatus !== 'all') params.set('paymentStatus', options.paymentStatus);
       if (options.district && options.district !== 'all') params.set('district', options.district);
+      if (options.scope) params.set('scope', options.scope);
       params.set('page', String(options.page || 1));
       params.set('limit', String(options.limit || 20));
 

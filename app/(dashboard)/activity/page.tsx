@@ -124,19 +124,14 @@ export default function ActivityPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)] animate-fade-up">
+    <div className="space-y-5 pb-10 font-sans">
+      {/* Clean Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
         <div>
-          <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#111827]">
-              Studio Updates & History
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-[26px] font-extrabold text-gray-900 dark:text-white tracking-tight">
             Recent Activity
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-normal">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-medium mt-0.5">
             A real-time timeline of new client bookings, shoot stage moves, payments, and team notes.
           </p>
         </div>
@@ -145,9 +140,9 @@ export default function ActivityPage() {
           variant="outline"
           size="sm"
           onClick={fetchActivities}
-          className="rounded-2xl shadow-2xs font-semibold self-start sm:self-auto cursor-pointer"
+          className="rounded-[10px] border-0 bg-white dark:bg-[#14171d] shadow-[0_8px_30px_rgb(0,0,0,0.02)] font-semibold h-9 px-3.5 text-xs self-start sm:self-auto cursor-pointer"
         >
-          <RefreshCw className="w-3.5 h-3.5 mr-1.5 text-[#111827]" />
+          <RefreshCw className="w-3.5 h-3.5 mr-1.5 text-[#111827] dark:text-white" />
           Refresh Feed
         </Button>
       </div>
@@ -157,10 +152,10 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('all')}
-          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'all'
-              ? 'bg-[#111827] text-white shadow-xs'
-              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
+              ? 'bg-[#111827] text-white dark:bg-white dark:text-[#111827] shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
+              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:bg-gray-50 dark:hover:bg-neutral-800'
           }`}
         >
           All Activity
@@ -168,10 +163,10 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('stages')}
-          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'stages'
-              ? 'bg-[#111827] text-white shadow-xs'
-              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
+              ? 'bg-[#111827] text-white dark:bg-white dark:text-[#111827] shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
+              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:bg-gray-50 dark:hover:bg-neutral-800'
           }`}
         >
           Leads & Stages
@@ -179,10 +174,10 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('notes')}
-          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'notes'
-              ? 'bg-[#111827] text-white shadow-xs'
-              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
+              ? 'bg-[#111827] text-white dark:bg-white dark:text-[#111827] shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
+              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:bg-gray-50 dark:hover:bg-neutral-800'
           }`}
         >
           Studio Notes
@@ -190,10 +185,10 @@ export default function ActivityPage() {
         <button
           type="button"
           onClick={() => setActiveFilter('payments')}
-          className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeFilter === 'payments'
-              ? 'bg-[#111827] text-white shadow-xs'
-              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 border border-gray-100 dark:border-neutral-800 hover:bg-gray-50'
+              ? 'bg-[#111827] text-white dark:bg-white dark:text-[#111827] shadow-[0_8px_30px_rgb(0,0,0,0.02)]'
+              : 'bg-white dark:bg-[#14171d] text-gray-600 dark:text-neutral-300 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:bg-gray-50 dark:hover:bg-neutral-800'
           }`}
         >
           Payments

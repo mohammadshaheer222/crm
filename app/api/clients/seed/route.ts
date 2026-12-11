@@ -38,7 +38,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 95000,
     advancePaid: 35000,
     paymentStatus: 'advance-received' as const,
-    preferredStatus: 'Active',
+    preferredStatus: 'Connected',
   },
   {
     name: 'Arjun & Divya Pillai',
@@ -52,7 +52,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 85000,
     advancePaid: 30000,
     paymentStatus: 'advance-received' as const,
-    preferredStatus: 'In Progress',
+    preferredStatus: 'Payment Pending',
   },
   {
     name: 'Gautham & Ananya Sharma',
@@ -66,7 +66,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 150000,
     advancePaid: 60000,
     paymentStatus: 'advance-received' as const,
-    preferredStatus: 'Follow-up',
+    preferredStatus: 'Shared Package & Details',
   },
   {
     name: 'Karthik & Meera Iyer',
@@ -80,7 +80,7 @@ const FEW_SAMPLE_LEADS = [
     workPrice: 75000,
     advancePaid: 75000,
     paymentStatus: 'fully-paid' as const,
-    preferredStatus: 'Confirmed',
+    preferredStatus: 'Booked',
   },
 ];
 

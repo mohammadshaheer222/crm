@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Phone,
-  Mail,
+  Calendar,
+  MapPin,
+  Copy,
   MoreVertical,
   MessageCircle,
   Trash2,
@@ -13,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Client, Status } from '@/types';
 import { StatusBadge } from './StatusBadge';
-import { getInitials } from '@/lib/utils';
+import { getInitials, formatDate, timeAgo } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
 import { toast } from 'sonner';
@@ -30,6 +32,7 @@ import {
 interface ClientCardProps {
   client: Client;
   statuses?: Status[];
+  onSelectClient?: (client: Client) => void;
   onUpdated?: (updated: Client) => void;
   onDeleted?: (deletedId: string) => void;
 }
@@ -37,6 +40,7 @@ interface ClientCardProps {
 export function ClientCard({
   client: initialClient,
   statuses = [],
+  onSelectClient,
   onUpdated,
   onDeleted,
 }: ClientCardProps) {
@@ -118,40 +122,49 @@ export function ClientCard({
     }
   };
 
-  const emailDisplay =
-    client.email ||
-    (client.name
-      ? `${client.name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@example.com`
-      : 'lead@example.com');
-
-  const phoneDisplay = client.phone || '603 555-0123';
-
-  // Format a realistic, screenshot-authentic timestamp like "Today 10:30PM"
-  const formattedTime = 'Today 10:30PM';
+  const phoneDisplay = client.phone || 'No phone';
+  const locationText = client.district || client.location;
+  const subtitle = client.date
+    ? formatDate(client.date)
+    : client.createdAt
+    ? timeAgo(client.createdAt)
+    : 'New inquiry';
 
   return (
     <>
       <div
-        onClick={() => router.push(`/clients/${client._id}`)}
-        className="rounded-2xl border border-gray-100/60 dark:border-neutral-800/60 bg-white dark:bg-[#14171d] p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] card-hover group flex flex-col justify-between cursor-pointer select-none"
+        onClick={() => {
+          if (onSelectClient) {
+            onSelectClient(client);
+          } else {
+            router.push(`/clients/${client._id}`);
+          }
+        }}
+        className="rounded-[10px] border-0 bg-white dark:bg-[#14171d] p-4 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.05)] card-hover group flex flex-col justify-between gap-3 cursor-pointer select-none transition-all"
       >
-        <div>
-          {/* Top Row: Round Avatar + Name + Subtitle (Today 10:30PM) + Three Dots Menu */}
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <Avatar className="h-10 w-10 rounded-full border border-gray-100 dark:border-neutral-700 shrink-0 shadow-2xs">
-                <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} />
-                <AvatarFallback className="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-neutral-800 dark:to-neutral-900 text-gray-700 dark:text-neutral-200 font-bold text-xs">
+        <div className="space-y-3">
+          {/* Top Row: Avatar + Name + Date/Time + Three Dots Menu */}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <Avatar className="h-9 w-9 rounded-[10px] shrink-0">
+                <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} className="rounded-[10px]" />
+                <AvatarFallback className="rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 font-bold text-xs">
                   {client.name ? getInitials(client.name) : 'LD'}
                 </AvatarFallback>
               </Avatar>
 
               <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-[#111827] transition-colors truncate">
+                {client.clientId && (
+                  <span className="text-[10px] font-bold text-gray-400 dark:text-neutral-500 block">
+                    {client.clientId}
+                  </span>
+                )}
+                <h3 className="font-bold text-sm text-gray-900 dark:text-white transition-colors truncate">
                   {client.name || 'Unnamed Lead'}
                 </h3>
-                <p className="text-[11px] text-gray-400 dark:text-neutral-500 font-normal mt-0.5">
-                  {formattedTime}
+                <p className="text-[11px] text-gray-400 dark:text-neutral-400 font-medium mt-0.5 flex items-center gap-1 truncate">
+                  <Calendar className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{subtitle}</span>
                 </p>
               </div>
             </div>
@@ -162,13 +175,13 @@ export function ClientCard({
                 <button
                   type="button"
                   onClick={(e) => e.stopPropagation()}
-                  className="p-1 rounded-2xl text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                  className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                   title="Lead actions"
                 >
                   <MoreVertical className="w-4 h-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]" onClick={(e) => e.stopPropagation()}>
                 <DropdownMenuItem onClick={() => router.push(`/clients/${client._id}`)}>
                   <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
                   <span>View Details</span>
@@ -211,21 +224,62 @@ export function ClientCard({
             </DropdownMenu>
           </div>
 
-          {/* Contact Details Rows (Phone matching screenshot) */}
-          <div className="space-y-2 mb-4 text-xs">
-            <div className="flex items-center gap-2.5 text-gray-500 dark:text-neutral-400">
-              <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <span className="truncate">{phoneDisplay}</span>
+          {/* Compact Info Box */}
+          <div className="bg-gray-50/80 dark:bg-neutral-800/40 rounded-[10px] px-2.5 py-2 space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2 text-gray-600 dark:text-neutral-300">
+              <div className="flex items-center gap-2 min-w-0">
+                <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <span className="truncate font-medium">{phoneDisplay}</span>
+              </div>
+              {client.phone && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigator.clipboard?.writeText(client.phone || '');
+                      toast.success('Phone number copied');
+                    }}
+                    className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-700/60 transition-colors cursor-pointer"
+                    title="Copy phone number"
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppClick}
+                    className="p-1 rounded-[10px] text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+                    title="Message on WhatsApp"
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
             </div>
+            {locationText && (
+              <div className="flex items-center gap-2 text-gray-500 dark:text-neutral-400">
+                <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <span className="truncate">{locationText}</span>
+              </div>
+            )}
+            {typeof client.workPrice === 'number' && client.workPrice > 0 && (
+              <div className="flex items-center justify-between pt-1 border-t border-gray-200/50 dark:border-neutral-700/40">
+                <span className="text-[11px] text-gray-400 font-medium">Rate</span>
+                <span className="text-xs font-extrabold tabular-nums text-gray-800 dark:text-neutral-200">
+                  ₹{client.workPrice.toLocaleString('en-IN')}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Bottom Row: Status Tag Pill */}
-        <div className="pt-2 flex items-center justify-between">
+        {/* Bottom Row: Full-Width Status Selector */}
+        <div className="pt-1">
           <StatusBadge
             status={client.status}
             size="sm"
             variant="tag"
+            fullWidth
             statuses={statuses}
             onStatusChange={handleStatusChange}
           />

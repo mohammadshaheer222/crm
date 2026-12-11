@@ -71,6 +71,10 @@ export interface IClient extends Document {
   deliverables?: IDeliverableMilestone[];
   installments?: IPaymentInstallment[];
   crew?: ICrewAssignment[];
+  followUpDate?: string;
+  followUpTime?: string;
+  followUpReason?: string;
+  movedToSettled?: boolean;
   notes: mongoose.Types.DocumentArray<INote & Document>;
   status: mongoose.Types.ObjectId;
   statusHistory: IStatusHistory[];
@@ -164,6 +168,10 @@ const ClientSchema = new Schema<IClient>(
       },
     ],
     notes: [NoteSchema],
+    followUpDate: { type: String, trim: true },
+    followUpTime: { type: String, trim: true },
+    followUpReason: { type: String, trim: true },
+    movedToSettled: { type: Boolean, default: false },
     status: { type: Schema.Types.ObjectId, ref: 'Status', required: true },
     statusHistory: [StatusHistorySchema],
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: false },
@@ -183,7 +191,14 @@ ClientSchema.index({ isArchived: 1, status: 1, createdAt: -1 });
 ClientSchema.index({ tenantId: 1, isArchived: 1, createdAt: -1 });
 ClientSchema.index({ tenantId: 1, isArchived: 1, status: 1, createdAt: -1 });
 
-if (mongoose.models.Client && !mongoose.models.Client.schema.path('tenantId')) {
+if (
+  mongoose.models.Client &&
+  (!mongoose.models.Client.schema.path('tenantId') ||
+    !mongoose.models.Client.schema.path('followUpDate') ||
+    !mongoose.models.Client.schema.path('followUpTime') ||
+    !mongoose.models.Client.schema.path('followUpReason') ||
+    !mongoose.models.Client.schema.path('movedToSettled'))
+) {
   delete mongoose.models.Client;
 }
 

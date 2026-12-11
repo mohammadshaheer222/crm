@@ -284,27 +284,27 @@ export default function LeadSettingsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-16 font-sans">
-      {/* Header Banner */}
-      <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 pb-16 font-sans">
+      {/* Clean Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Button
               asChild
               variant="ghost"
               size="sm"
-              className="h-8 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 rounded-2xl -ml-1"
+              className="h-7 px-2 text-xs font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white rounded-[10px] -ml-2"
             >
               <Link href="/clients">
-                <ArrowLeft className="w-4 h-4 mr-1" />
+                <ArrowLeft className="w-3.5 h-3.5 mr-1" />
                 <span>Back to Leads</span>
               </Link>
             </Button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-[26px] font-extrabold text-gray-900 dark:text-white tracking-tight">
             Lead Stage Settings
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 mt-1 font-medium">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 mt-0.5 font-medium">
             Manage stages, drag to reorder status columns and WhatsApp prefills, and configure services options.
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function LeadSettingsPage() {
               variant="outline"
               disabled={seedingStatuses}
               onClick={handleSeedDefaultStatuses}
-              className="flex items-center gap-1.5 rounded-2xl border-gray-200 dark:border-neutral-800 text-gray-700 dark:text-neutral-200 h-9 px-3 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-[10px] border-0 bg-white dark:bg-[#14171d] shadow-[0_8px_30px_rgb(0,0,0,0.02)] text-gray-700 dark:text-neutral-200 h-9 px-3 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-neutral-800 cursor-pointer"
             >
               <RotateCcw className={`w-3.5 h-3.5 ${seedingStatuses ? 'animate-spin' : ''}`} />
               <span>{seedingStatuses ? 'Adding...' : 'Add Default Statuses'}</span>
@@ -324,7 +324,7 @@ export default function LeadSettingsPage() {
             <Button
               size="sm"
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs px-4 h-9 font-bold cursor-pointer"
+              className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] px-4 h-9 font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Stage</span>
@@ -334,7 +334,7 @@ export default function LeadSettingsPage() {
       </div>
 
       {/* Section 1: Draggable Lead Stages & WhatsApp Prefills */}
-      <div className="bg-white dark:bg-[#14171d] rounded-2xl shadow-xs border-none p-5 sm:p-6 space-y-4">
+      <div className="bg-white dark:bg-[#14171d] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.02)] border-none p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-neutral-800">
           <div>
             <h2 className="text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
@@ -350,6 +350,10 @@ export default function LeadSettingsPage() {
         {loadingStatuses ? (
           <div className="py-8 text-center text-xs text-gray-400 font-medium">
             Loading stages...
+          </div>
+        ) : statuses.length === 0 ? (
+          <div className="py-8 text-center text-xs text-gray-400 font-medium">
+            No lead stages found. Click &ldquo;Add Stage&rdquo; to create one.
           </div>
         ) : (
           <div className="space-y-2.5">

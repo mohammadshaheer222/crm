@@ -29,12 +29,12 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
   const conversionRate = stats.conversionRate || 0;
 
   return (
-    <div className="bg-white dark:bg-[#14171d] rounded-2xl border-none shadow-xs p-5 sm:p-6 space-y-6 font-sans">
+    <div className="bg-white dark:bg-[#14171d] rounded-[10px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-5 sm:p-6 space-y-5 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-neutral-800">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0">
-            <BarChart3 className="w-4 h-4 text-[#111827]" />
+          <div className="w-9 h-9 rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0">
+            <BarChart3 className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-base font-extrabold text-gray-900 dark:text-white tracking-tight">
@@ -50,11 +50,11 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
           asChild
           variant="ghost"
           size="sm"
-          className="text-xs text-gray-500 hover:text-[#111827] rounded-2xl font-bold h-8 px-2.5 self-start sm:self-auto cursor-pointer"
+          className="text-xs text-gray-500 hover:text-[#111827] dark:hover:text-white rounded-[10px] font-bold h-8 px-2.5 self-start sm:self-auto cursor-pointer"
         >
           <Link href="/clients/settings" className="flex items-center gap-1">
             <span>Manage Stages</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#111827]" />
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </Button>
       </div>
@@ -62,65 +62,65 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
       {/* 3 Simple Average Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {/* Average 1: Average Package / Shoot Value */}
-        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-[10px] bg-gray-50/70 dark:bg-neutral-800/40 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Average Shoot Value
             </span>
-            <p className="text-xl sm:text-2xl font-black font-mono text-gray-900 dark:text-white mt-0.5 tracking-tight">
+            <p className="text-xl sm:text-2xl font-extrabold tabular-nums text-gray-900 dark:text-white mt-0.5 tracking-tight">
               ₹{avgDeal.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-gray-400 font-medium mt-0.5">
               Per booked client project
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-[10px] bg-white dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
             <IndianRupee className="w-5 h-5" />
           </div>
         </div>
 
         {/* Average 2: Average Advance Deposit */}
-        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-[10px] bg-gray-50/70 dark:bg-neutral-800/40 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Average Advance Paid
             </span>
-            <p className="text-xl sm:text-2xl font-black font-mono text-gray-900 dark:text-white mt-0.5 tracking-tight">
+            <p className="text-xl sm:text-2xl font-extrabold tabular-nums text-gray-900 dark:text-white mt-0.5 tracking-tight">
               ₹{avgAdvance.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-gray-400 font-medium mt-0.5">
               Initial confirmation deposit
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
         {/* Average 3: Active Booking Rate */}
-        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 flex items-center justify-between">
+        <div className="p-4 rounded-[10px] bg-gray-50/70 dark:bg-neutral-800/40 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Booking Success Rate
             </span>
-            <p className="text-xl sm:text-2xl font-black font-mono text-[#111827] mt-0.5 tracking-tight">
+            <p className="text-xl sm:text-2xl font-extrabold tabular-nums text-gray-900 dark:text-white mt-0.5 tracking-tight">
               {conversionRate}%
             </p>
             <p className="text-[11px] text-gray-400 font-medium mt-0.5">
               Leads active or booked
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-200/80 dark:border-neutral-700/80 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-[10px] bg-white dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
             <TrendingUp className="w-5 h-5" />
           </div>
         </div>
       </div>
 
-      {/* Visual Multi-Segment Status Distribution Graph (Elevated Luxury Design) */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 space-y-4">
+      {/* Visual Multi-Segment Status Distribution Graph */}
+      <div className="p-4 sm:p-5 rounded-[10px] bg-gray-50/70 dark:bg-neutral-800/40 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-[10px] bg-[var(--primary)]/10 text-[var(--primary)] dark:text-white flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" />
             </div>
             <div>
@@ -134,7 +134,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 border border-gray-200/80 dark:border-neutral-700/80 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] text-xs font-bold bg-white dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
               <Users className="w-3.5 h-3.5 text-gray-400" />
               <span>
                 Total {totalClients} {totalClients === 1 ? 'Client' : 'Clients'}
@@ -145,7 +145,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
 
         {/* Multi-Segment Color Bar */}
         <div className="space-y-2.5">
-          <div className="w-full h-4 sm:h-4.5 p-1 rounded-full flex gap-1 bg-white dark:bg-neutral-900 border border-gray-200/80 dark:border-neutral-700/80 shadow-inner overflow-hidden">
+          <div className="w-full h-3.5 p-0.5 rounded-full flex gap-1 bg-white dark:bg-neutral-900 overflow-hidden">
             {breakdown.length === 0 || totalClients === 0 ? (
               <div className="w-full h-full rounded-full bg-gray-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] text-gray-400 font-medium">
                 No clients in pipeline
@@ -178,14 +178,14 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
                     <Link
                       key={s._id}
                       href={`/clients?status=${encodeURIComponent(s.name)}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-2xl text-[11px] font-semibold bg-white dark:bg-neutral-800/90 border border-gray-200/80 dark:border-neutral-700/80 text-gray-700 dark:text-neutral-300 hover:border-gray-300 dark:hover:border-neutral-600 transition-all shadow-2xs group cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] text-[11px] font-semibold bg-white dark:bg-neutral-800/90 text-gray-700 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800 transition-all shadow-[0_8px_30px_rgb(0,0,0,0.02)] group cursor-pointer"
                     >
                       <span
-                        className="w-2 h-2 rounded-full shrink-0 shadow-xs ring-2 ring-white dark:ring-neutral-800"
+                        className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: color }}
                       />
                       <span className="font-bold text-gray-900 dark:text-white">{s.name}</span>
-                      <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-2xl bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300">
+                      <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-[10px] bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300">
                         {s.count} ({s.percentage}%)
                       </span>
                     </Link>
@@ -205,7 +205,7 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
             <Link
               key={stage._id}
               href={`/clients?status=${encodeURIComponent(stage.name)}`}
-              className="min-w-[170px] sm:min-w-[185px] shrink-0 p-3 rounded-2xl border border-gray-100 dark:border-neutral-800/80 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between group cursor-pointer"
+              className="min-w-[170px] sm:min-w-[185px] shrink-0 p-3.5 rounded-[10px] bg-gray-50/70 dark:bg-neutral-800/40 hover:bg-gray-100/70 dark:hover:bg-neutral-800/70 transition-all flex flex-col justify-between group cursor-pointer"
             >
               <div>
                 <div className="flex items-center gap-1.5 mb-1">
@@ -213,13 +213,13 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: color }}
                   />
-                  <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate group-hover:text-[#111827] transition-colors">
+                  <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate transition-colors">
                     {stage.name}
                   </h4>
                 </div>
 
                 <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-xl font-extrabold text-gray-900 dark:text-white font-mono">
+                  <span className="text-xl font-extrabold text-gray-900 dark:text-white tabular-nums">
                     {stage.count}
                   </span>
                   <span className="text-[10px] text-gray-400 font-semibold">

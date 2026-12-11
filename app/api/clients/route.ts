@@ -24,6 +24,9 @@ const createClientSchema = z.object({
   location: z.string().optional(),
   requirements: z.array(z.string()).optional(),
   packageDetails: z.string().optional(),
+  followUpDate: z.string().optional(),
+  followUpTime: z.string().optional(),
+  followUpReason: z.string().optional(),
   noteContent: z.string().optional(),
   statusId: z.string().optional(),
   workPrice: z.union([z.number(), z.string().transform((v) => parseFloat(v) || 0)]).optional(),
@@ -73,8 +76,44 @@ export async function GET(request: NextRequest) {
     const source = searchParams.get('source') || '';
     const sort = searchParams.get('sort') || 'newest';
     const archived = searchParams.get('archived') === 'true';
+    const scope = searchParams.get('scope') || '';
 
     const query: Record<string, unknown> = { tenantId, isArchived: archived ? true : { $ne: true } };
+    if (scope === 'followups') {
+      query.followUpDate = { $exists: true, $nin: ['', null] };
+    } else if (scope === 'pipeline' || scope === 'confirmed-lost') {
+      const settledStatuses = await Status.find({
+        tenantId,
+        name: { $regex: /^(booked|confirmed|lost)$/i },
+      })
+        .select('_id')
+        .lean();
+      const settledIds = settledStatuses.map((s) => s._id);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+      if (scope === 'confirmed-lost') {
+        if (settledIds.length > 0) {
+          query.status = { $in: settledIds };
+          query.$or = [
+            { updatedAt: { $lt: sevenDaysAgo } },
+            { movedToSettled: true },
+          ];
+        } else {
+          query._id = { $in: [] };
+        }
+      } else if (scope === 'pipeline' && settledIds.length > 0) {
+        query.$nor = [
+          {
+            status: { $in: settledIds },
+            updatedAt: { $lt: sevenDaysAgo },
+          },
+          {
+            status: { $in: settledIds },
+            movedToSettled: true,
+          },
+        ];
+      }
+    }
     if (paymentStatus && paymentStatus !== 'all') {
       query.paymentStatus = paymentStatus;
     }
@@ -211,6 +250,9 @@ export async function POST(request: NextRequest) {
       location,
       requirements,
       packageDetails,
+      followUpDate,
+      followUpTime,
+      followUpReason,
       noteContent,
       statusId,
       workPrice,
@@ -292,6 +334,9 @@ export async function POST(request: NextRequest) {
       requirements: Array.isArray(requirements) ? requirements : [],
       crew: Array.isArray(crew) ? crew : [],
       packageDetails: packageDetails?.trim() || undefined,
+      followUpDate: followUpDate?.trim() || undefined,
+      followUpTime: followUpTime?.trim() || undefined,
+      followUpReason: followUpReason?.trim() || undefined,
       workPrice: typeof workPrice === 'number' ? workPrice : 0,
       advancePaid: typeof advancePaid === 'number' ? advancePaid : 0,
       paymentStatus: paymentStatus || (advancePaid && advancePaid > 0 ? 'advance-received' : 'unpaid'),
