@@ -2,7 +2,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Printer,
   Save,
   ChevronLeft,
   ChevronRight,
@@ -11,23 +10,13 @@ import {
   Sparkles,
   Upload,
   Check,
-  Eye,
+  Download,
+  Loader2,
   Type,
-  Sliders,
-  DollarSign,
-  Palette,
   ArrowUp,
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  RotateCcw,
-  BookOpen,
   UserCheck,
-  Phone,
-  Globe,
-  FileText,
   Search,
-  CheckCircle2,
   Undo2,
   Redo2,
   ZoomIn,
@@ -36,9 +25,9 @@ import {
   Layers,
   X,
 } from 'lucide-react';
-import { PackageData, Client, TextStyleConfig } from '@/types';
+import { PackageData, Client } from '@/types';
 import { DEFAULT_PACKAGE, DEFAULT_BOOKLET_PAGES } from '@/lib/defaultPackage';
-import { ALL_FONTS, FONT_WEIGHTS, FONT_SIZES, LUXURY_COLORS, ensureGoogleFontLoaded } from '@/lib/fonts';
+import { ALL_FONTS, ensureGoogleFontLoaded } from '@/lib/fonts';
 import { PackageBooklet } from './PackageBooklet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,12 +54,16 @@ interface PackageBuilderProps {
   initialData?: PackageData;
   clients?: Client[];
   onSaved?: (savedPkg: PackageData) => void;
+  onDownloadPdf?: () => void;
+  downloading?: boolean;
 }
 
 export function PackageBuilder({
   initialData,
   clients = [],
   onSaved,
+  onDownloadPdf,
+  downloading = false,
 }: PackageBuilderProps) {
   const [pkg, setPkg] = useState<PackageData>(() => {
     const base = initialData || DEFAULT_PACKAGE;
@@ -276,22 +269,6 @@ export function PackageBuilder({
     }));
   };
 
-  // Print PDF
-  const handlePrintPDF = async () => {
-    const toastId = toast.loading('Preparing high-resolution proposal PDF...');
-    try {
-      if (document.fonts?.ready) {
-        await document.fonts.ready;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    } catch (err) {
-      console.error('Error preparing print:', err);
-    } finally {
-      toast.dismiss(toastId);
-    }
-    window.print();
-  };
-
   // Save to DB
   const handleSave = async () => {
     setSaving(true);
@@ -388,51 +365,22 @@ export function PackageBuilder({
           </div>
         </div>
 
-        {/* Right: Zoom, Single/All, PDF, Save */}
+        {/* Right: Download PDF, Save */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Zoom Pill */}
-          <div className="flex items-center gap-1 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl px-2 h-8 text-xs font-semibold text-gray-700 dark:text-neutral-200">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(50, z - 10))}
-              className="p-1 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
-              disabled={zoom <= 50}
-              title="Zoom Out"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <span className="min-w-[38px] text-center select-none">{zoom}%</span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(150, z + 10))}
-              className="p-1 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
-              disabled={zoom >= 150}
-              title="Zoom In"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
+          {/* Download PDF (replaces the old "All" toggle) */}
           <Button
             type="button"
-            variant="outline"
             size="sm"
-            onClick={() => setViewAll(!viewAll)}
-            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200"
+            onClick={onDownloadPdf}
+            disabled={downloading || !onDownloadPdf}
+            className="text-xs h-8 px-3 rounded-xl flex items-center gap-1.5 cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
-            {viewAll ? `All ${pkg.pagesList?.length || 8}` : 'Single'}
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handlePrintPDF}
-            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-gray-50 dark:hover:bg-neutral-700 text-gray-700 dark:text-neutral-200"
-          >
-            <Printer className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
-            PDF
+            {downloading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            {downloading ? 'Generating...' : 'Download PDF'}
           </Button>
 
           <Button
@@ -488,6 +436,36 @@ export function PackageBuilder({
               </button>
             );
           })}
+
+          {/* Zoom tool */}
+          <div className="w-full md:w-13 shrink-0 flex md:flex-col items-center justify-center gap-1 md:mt-1 md:pt-2 md:border-t border-gray-100 dark:border-neutral-800">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(150, z + 10))}
+              disabled={zoom >= 150}
+              className="p-1.5 rounded-lg text-gray-500 dark:text-neutral-400 hover:bg-gray-50 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
+              title="Zoom In"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(100)}
+              className="text-[10px] font-semibold text-gray-600 dark:text-neutral-300 min-w-[38px] text-center cursor-pointer"
+              title="Reset zoom to 100%"
+            >
+              {zoom}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(50, z - 10))}
+              disabled={zoom <= 50}
+              className="p-1.5 rounded-lg text-gray-500 dark:text-neutral-400 hover:bg-gray-50 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-white disabled:opacity-30 cursor-pointer"
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Collapsible Side Flyout Drawer */}
@@ -563,8 +541,19 @@ export function PackageBuilder({
             {activeRailTab === 'pages' && (
               <div className="space-y-2.5">
                 <p className="text-[11px] text-gray-500">
-                  Click any page to jump directly to it on the canvas.
+                  Show every page together, or click a page to jump to it on the canvas.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setViewAll(true)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                    viewAll
+                      ? 'bg-[#2C8567]/10 border-[#2C8567] text-[#2C8567]'
+                      : 'bg-gray-50 dark:bg-neutral-800 border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-200 hover:bg-gray-100'
+                  }`}
+                >
+                  View all pages
+                </button>
                 <div className="space-y-1.5">
                   {(pkg.pagesList || []).map((pg, idx) => (
                     <button
