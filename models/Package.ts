@@ -15,6 +15,9 @@ export interface IPackage extends Document {
   clientId?: mongoose.Types.ObjectId;
   clientName?: string;
   coverImage: string;
+  logoUrl?: string;
+  logoSize?: number;
+  logoPlacement?: 'cover' | 'cover-contact' | 'all';
   coverBrand: string;
   coverSubtitle: string;
   coverFooterText?: string;
@@ -69,6 +72,9 @@ const PackageSchema = new Schema<IPackage>(
       default:
         'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=1200',
     },
+    logoUrl: { type: String, default: '' },
+    logoSize: { type: Number, default: 56 },
+    logoPlacement: { type: String, default: 'cover' },
     coverBrand: { type: String, default: 'STUDIO' },
     coverSubtitle: { type: String, default: 'Production' },
     coverFooterText: { type: String, default: 'STUDIO PRODUCTION.' },
@@ -132,7 +138,7 @@ const PackageSchema = new Schema<IPackage>(
   { timestamps: true, strict: false }
 );
 
-if (mongoose.models.Package && !mongoose.models.Package.schema.path('tenantId')) {
+if (mongoose.models.Package && (!mongoose.models.Package.schema.path('tenantId') || !mongoose.models.Package.schema.path('logoUrl'))) {
   delete mongoose.models.Package;
 }
 

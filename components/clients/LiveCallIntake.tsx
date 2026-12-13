@@ -365,7 +365,7 @@ export function LiveCallIntake({
                 </span>
               </div>
               <a
-                href={`/clients/${duplicateClient._id}`}
+                href={`/clients?clientId=${duplicateClient._id}`}
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-amber-900 underline hover:text-black shrink-0 ml-2"

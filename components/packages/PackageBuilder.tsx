@@ -98,6 +98,7 @@ export function PackageBuilder({
   const [fontSearch, setFontSearch] = useState('');
   const [mounted, setMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Undo / Redo history stack
   const [history, setHistory] = useState<{ past: PackageData[]; future: PackageData[] }>({
@@ -205,6 +206,39 @@ export function PackageBuilder({
       },
     }));
     toast.info('Cover photo removed. Default background applied.');
+  };
+
+  // Handle Studio Logo upload
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Logo image size should be under 5MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (event.target?.result) {
+        const logoDataUrl = event.target.result as string;
+        setPkg((prev) => ({
+          ...prev,
+          logoUrl: logoDataUrl,
+          logoSize: prev.logoSize || 56,
+          logoPlacement: prev.logoPlacement || 'cover',
+        }));
+        toast.success('Studio logo uploaded');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleDeleteLogo = () => {
+    setPkg((prev) => ({
+      ...prev,
+      logoUrl: '',
+    }));
+    toast.info('Studio logo removed');
   };
 
   // Helper to nudge element position without touching or dragging
@@ -402,7 +436,7 @@ export function PackageBuilder({
         <div className="w-full md:w-16 shrink-0 bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs p-1.5 md:py-3 flex md:flex-col flex-wrap items-center justify-around md:justify-start gap-1 md:sticky md:top-4">
           {[
             { id: 'text', label: 'Text', icon: Type },
-            { id: 'photos', label: 'Photos', icon: ImageIcon },
+            { id: 'photos', label: 'Logo & BG', icon: ImageIcon },
             { id: 'elements', label: 'Elements', icon: Sparkles },
             { id: 'fonts', label: 'Fonts', icon: Type },
             { id: 'client', label: 'Client', icon: UserCheck },
@@ -474,7 +508,7 @@ export function PackageBuilder({
             <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-neutral-800">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-neutral-200">
                 {activeRailTab === 'text' && 'Text & Story'}
-                {activeRailTab === 'photos' && 'Photos & Cover'}
+                {activeRailTab === 'photos' && 'Logo & Cover Photos'}
                 {activeRailTab === 'elements' && 'Pricing & Deliverables'}
                 {activeRailTab === 'fonts' && 'Typography & Fonts'}
                 {activeRailTab === 'client' && 'Client Autofill'}
@@ -591,6 +625,64 @@ export function PackageBuilder({
                 </p>
               </div>
 
+              {/* Studio Logo quick upload */}
+              <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-neutral-800/70 border border-gray-200/80 dark:border-neutral-700 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:text-neutral-300">
+                    Studio Logo
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    {pkg.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteLogo}
+                        className="text-[10px] text-red-600 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" /> Remove
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="text-[10px] text-[#2C8567] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                    >
+                      <Upload className="w-3 h-3" /> {pkg.logoUrl ? 'Change' : 'Upload Logo'}
+                    </button>
+                  </div>
+                </div>
+                {pkg.logoUrl ? (
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-12 w-20 rounded-lg border border-gray-200 dark:border-neutral-700 bg-neutral-900/85 flex items-center justify-center p-1.5 overflow-hidden shrink-0">
+                      <img src={pkg.logoUrl} alt="Studio Logo" className="max-h-full max-w-full object-contain" />
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex items-center justify-between text-[10px] text-gray-500">
+                        <span>Size</span>
+                        <span className="font-mono font-semibold">{pkg.logoSize || 56}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={28}
+                        max={140}
+                        step={2}
+                        value={pkg.logoSize || 56}
+                        onChange={(e) => setPkg((prev) => ({ ...prev, logoSize: Number(e.target.value) }))}
+                        className="w-full accent-[#2C8567] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="w-full py-2 px-3 rounded-lg border border-dashed border-gray-300 dark:border-neutral-600 hover:border-[#2C8567] text-[11px] font-medium text-gray-600 dark:text-neutral-300 hover:text-[#2C8567] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload PNG / SVG / JPG Logo
+                  </button>
+                )}
+              </div>
+
               {/* Cover Brand & Subtitle */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
@@ -606,7 +698,7 @@ export function PackageBuilder({
                     <span className="text-[9px] text-gray-400">Nudge:</span>
                     <button
                       type="button"
-                      onClick={() => nudgeElement('cover-brand', 0, -5)}
+                      onClick={() => nudgeElement('coverBrand', 0, -5)}
                       className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
                       title="Nudge Up"
                     >
@@ -614,7 +706,7 @@ export function PackageBuilder({
                     </button>
                     <button
                       type="button"
-                      onClick={() => nudgeElement('cover-brand', 0, 5)}
+                      onClick={() => nudgeElement('coverBrand', 0, 5)}
                       className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
                       title="Nudge Down"
                     >
@@ -622,7 +714,7 @@ export function PackageBuilder({
                     </button>
                     <button
                       type="button"
-                      onClick={() => resetElementPosition('cover-brand')}
+                      onClick={() => resetElementPosition('coverBrand')}
                       className="text-[9px] text-gray-400 hover:text-red-500 ml-1"
                     >
                       Reset
@@ -642,7 +734,7 @@ export function PackageBuilder({
                     <span className="text-[9px] text-gray-400">Nudge:</span>
                     <button
                       type="button"
-                      onClick={() => nudgeElement('cover-sub', 0, -5)}
+                      onClick={() => nudgeElement('coverSubtitle', 0, -5)}
                       className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
                       title="Nudge Up"
                     >
@@ -650,7 +742,7 @@ export function PackageBuilder({
                     </button>
                     <button
                       type="button"
-                      onClick={() => nudgeElement('cover-sub', 0, 5)}
+                      onClick={() => nudgeElement('coverSubtitle', 0, 5)}
                       className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
                       title="Nudge Down"
                     >
@@ -658,7 +750,7 @@ export function PackageBuilder({
                     </button>
                     <button
                       type="button"
-                      onClick={() => resetElementPosition('cover-sub')}
+                      onClick={() => resetElementPosition('coverSubtitle')}
                       className="text-[9px] text-gray-400 hover:text-red-500 ml-1"
                     >
                       Reset
@@ -680,9 +772,113 @@ export function PackageBuilder({
             </div>
           )}
 
-          {/* PHOTOS SECTION: COVER PHOTO SELECTION */}
+          {/* PHOTOS SECTION: STUDIO LOGO & COVER PHOTO SELECTION */}
           {activeRailTab === 'photos' && (
             <div className="space-y-4 animate-in fade-in duration-150">
+              {/* Studio Logo Upload & Sizing */}
+              <div className="space-y-2.5 pb-3 border-b border-gray-100 dark:border-neutral-800">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold text-gray-800 dark:text-neutral-200">
+                    Studio Logo
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    {pkg.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteLogo}
+                        className="text-[10px] text-red-600 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" /> Remove
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="text-[10px] text-[#2C8567] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                    >
+                      <Upload className="w-3 h-3" /> {pkg.logoUrl ? 'Replace' : 'Upload Logo'}
+                    </button>
+                  </div>
+                </div>
+
+                {pkg.logoUrl ? (
+                  <div className="space-y-2.5">
+                    <div className="relative h-20 rounded-xl border border-gray-200 dark:border-neutral-700 bg-neutral-900/90 flex items-center justify-center p-2 overflow-hidden">
+                      <img src={pkg.logoUrl} alt="Studio Logo" className="max-h-full max-w-full object-contain" />
+                      <span className="absolute top-1.5 right-1.5 text-[9px] bg-[#2C8567] text-white px-2 py-0.5 rounded-full font-bold">
+                        Active
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[10px] text-gray-500">
+                        <span className="font-semibold">Logo Height</span>
+                        <span className="font-mono font-bold text-gray-700 dark:text-neutral-200">{pkg.logoSize || 56}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={28}
+                        max={140}
+                        step={2}
+                        value={pkg.logoSize || 56}
+                        onChange={(e) => setPkg((prev) => ({ ...prev, logoSize: Number(e.target.value) }))}
+                        className="w-full accent-[#2C8567] cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-semibold text-gray-500 block">Show Logo On:</span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { id: 'cover', label: 'Cover Only' },
+                          { id: 'cover-contact', label: 'Cover & Back' },
+                          { id: 'all', label: 'All Pages' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setPkg((prev) => ({
+                                ...prev,
+                                logoPlacement: opt.id as 'cover' | 'cover-contact' | 'all',
+                              }))
+                            }
+                            className={`px-2 py-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+                              (pkg.logoPlacement || 'cover') === opt.id
+                                ? 'bg-[#2C8567] text-white border-[#2C8567]'
+                                : 'bg-gray-50 dark:bg-neutral-800 border-gray-200 dark:border-neutral-700 text-gray-600 dark:text-neutral-300 hover:bg-gray-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[10px] text-gray-500 pt-0.5">
+                      <span>Tip: Tap logo on canvas to drag or reset.</span>
+                      <button
+                        type="button"
+                        onClick={() => resetElementPosition('coverLogo')}
+                        className="text-[#2C8567] hover:underline font-semibold cursor-pointer"
+                      >
+                        Reset Pos
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="w-full py-3 px-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-neutral-700 hover:border-[#2C8567] bg-gray-50/70 dark:bg-neutral-800/50 text-xs font-semibold text-gray-600 dark:text-neutral-300 hover:text-[#2C8567] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4 text-[#2C8567]" />
+                    <span>Upload Studio Logo</span>
+                    <span className="text-[10px] font-normal text-gray-400">PNG, SVG, JPG (transparent PNG recommended)</span>
+                  </button>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold text-gray-800 dark:text-neutral-200">
@@ -1147,6 +1343,7 @@ export function PackageBuilder({
               <PackageBooklet
                 pkg={pkg}
                 activePageIndex={viewAll ? undefined : Math.min(currentPage, (pkg.pagesList?.length || 8) - 1)}
+                zoom={zoom}
                 onUpdatePkg={setPkg}
                 onOpenImagePicker={() => fileInputRef.current?.click()}
                 onNavigatePage={(idx) => setCurrentPage(idx)}
@@ -1192,6 +1389,15 @@ export function PackageBuilder({
           )}
         </div>
       </div>
+
+      {/* Hidden Studio Logo File Input (shared across Text & Photos drawers) */}
+      <input
+        type="file"
+        ref={logoInputRef}
+        onChange={handleLogoUpload}
+        accept="image/*"
+        className="hidden"
+      />
 
       {/* Direct-to-body print container portal: renders full 8-page proposal booklet cleanly */}
       {mounted &&

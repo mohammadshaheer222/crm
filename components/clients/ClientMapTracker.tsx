@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import Link from 'next/link';
 import {
   MapPin,
   Phone,
@@ -35,6 +34,7 @@ import { EXACT_KERALA_SVG, projectKeralaCoord } from '@/lib/keralaSvg';
 import { StatusBadge } from './StatusBadge';
 import { WhatsAppModal } from './WhatsAppModal';
 import { DeleteClientModal } from './DeleteClientModal';
+import { ClientSidebarDrawer } from './ClientSidebarDrawer';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,7 @@ interface ClientMapTrackerProps {
   statuses?: Status[];
   onClientUpdated?: (updated: Client) => void;
   onAddClient?: () => void;
+  onSelectClient?: (client: Client) => void;
 }
 
 type ViewMode = 'visualizer' | 'map';
@@ -71,10 +72,20 @@ export function ClientMapTracker({
   statuses = [],
   onClientUpdated,
   onAddClient,
+  onSelectClient,
 }: ClientMapTrackerProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('map');
   const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(null);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [drawerClientId, setDrawerClientId] = useState<string | null>(null);
+
+  const openClientSidebar = (client: Client) => {
+    if (onSelectClient) {
+      onSelectClient(client);
+    } else {
+      setDrawerClientId(client._id);
+    }
+  };
 
   // Deleted client tracking for optimistic UI updates
   const [localDeletedIds, setLocalDeletedIds] = useState<string[]>([]);
@@ -400,12 +411,13 @@ export function ClientMapTracker({
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <Link
-                            href={`/clients/${client._id}`}
-                            className="font-bold text-sm text-gray-900 dark:text-white hover:text-[#111827] transition-colors truncate"
+                          <button
+                            type="button"
+                            onClick={() => openClientSidebar(client)}
+                            className="font-bold text-sm text-gray-900 dark:text-white hover:text-[#111827] hover:underline transition-colors truncate text-left cursor-pointer"
                           >
                             {client.name || 'Unnamed Client'}
-                          </Link>
+                          </button>
                           <StatusBadge status={client.status} size="sm" />
                         </div>
 
@@ -458,13 +470,14 @@ export function ClientMapTracker({
                           </button>
                         </div>
 
-                        <Link
-                          href={`/clients/${client._id}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => openClientSidebar(client)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] hover:underline cursor-pointer"
                         >
                           <span>Open Lead</span>
                           <ChevronRight className="w-3 h-3" />
-                        </Link>
+                        </button>
                       </div>
                     </div>
                   );
@@ -796,12 +809,13 @@ export function ClientMapTracker({
                           </a>
                         </>
                       )}
-                      <Link
-                        href={`/clients/${selectedClient._id}`}
-                        className="px-2.5 py-1 rounded-xl bg-[#111827] text-white text-[11px] font-semibold"
+                      <button
+                        type="button"
+                        onClick={() => openClientSidebar(selectedClient)}
+                        className="px-2.5 py-1 rounded-xl bg-[#111827] text-white text-[11px] font-semibold cursor-pointer"
                       >
                         Open
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -857,12 +871,13 @@ export function ClientMapTracker({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <Link
-                                href={`/clients/${client._id}`}
-                                className="font-bold text-sm text-gray-900 dark:text-white hover:text-[#111827] transition-colors truncate"
+                              <button
+                                type="button"
+                                onClick={() => openClientSidebar(client)}
+                                className="font-bold text-sm text-gray-900 dark:text-white hover:text-[#111827] hover:underline transition-colors truncate text-left cursor-pointer"
                               >
                                 {client.name || 'Unnamed Client'}
-                              </Link>
+                              </button>
                               <StatusBadge status={client.status} size="sm" />
                             </div>
 
@@ -922,13 +937,14 @@ export function ClientMapTracker({
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
 
-                            <Link
-                              href={`/clients/${client._id}`}
-                              className="p-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 hover:bg-gray-200 transition-colors"
+                            <button
+                              type="button"
+                              onClick={() => openClientSidebar(client)}
+                              className="p-1.5 rounded-2xl bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 hover:bg-gray-200 transition-colors cursor-pointer"
                               title="Open Lead"
                             >
                               <ChevronRight className="w-3.5 h-3.5" />
-                            </Link>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -961,6 +977,20 @@ export function ClientMapTracker({
           client={whatsAppClient}
         />
       )}
+
+      {/* Right-Side Lead Details Sidebar */}
+      <ClientSidebarDrawer
+        clientId={drawerClientId}
+        statuses={statuses}
+        open={!!drawerClientId}
+        onOpenChange={(isOpen) => !isOpen && setDrawerClientId(null)}
+        onUpdated={(updated) => onClientUpdated?.(updated)}
+        onDeleted={(deletedId) => {
+          setDrawerClientId(null);
+          setLocalDeletedIds((prev) => [...prev, deletedId]);
+          onClientUpdated?.({ _id: deletedId, isArchived: true } as Client);
+        }}
+      />
     </div>
   );
 }

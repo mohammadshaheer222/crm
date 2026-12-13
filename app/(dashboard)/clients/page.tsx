@@ -32,6 +32,10 @@ export default function ClientsPage() {
       } else {
         setViewMode('kanban');
       }
+      const urlClientId = params.get('clientId');
+      if (urlClientId) {
+        setSelectedClientId(urlClientId);
+      }
     } catch {
       // Default fallback
       setViewMode('kanban');
@@ -79,16 +83,24 @@ export default function ClientsPage() {
 
   const loading = (clientsLoading || statusesLoading) && clients.length === 0;
 
-  // Global event listener for updates and additions
+  // Global event listener for updates, additions, and sidebar requests
   useEffect(() => {
     const handleCreated = () => refetch();
     const handleUpdated = () => refetch();
+    const handleOpenSidebar = (e: Event) => {
+      const detail = (e as CustomEvent<{ clientId?: string }>).detail;
+      if (detail?.clientId) {
+        setSelectedClientId(detail.clientId);
+      }
+    };
 
     window.addEventListener('client-created', handleCreated);
     window.addEventListener('client-updated', handleUpdated);
+    window.addEventListener('open-client-sidebar', handleOpenSidebar);
     return () => {
       window.removeEventListener('client-created', handleCreated);
       window.removeEventListener('client-updated', handleUpdated);
+      window.removeEventListener('open-client-sidebar', handleOpenSidebar);
     };
   }, [refetch]);
 

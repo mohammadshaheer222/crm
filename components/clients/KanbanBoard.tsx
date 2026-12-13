@@ -470,7 +470,7 @@ export function KanbanBoard({
                               if (onSelectClient) {
                                 onSelectClient(client);
                               } else {
-                                router.push(`/clients/${client._id}`);
+                                router.push(`/clients?clientId=${client._id}`);
                               }
                             }
                           }}
@@ -522,7 +522,11 @@ export function KanbanBoard({
                                 <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]" onClick={(e) => e.stopPropagation()}>
                                   <DropdownMenuItem
                                     onClick={() => {
-                                      router.push(`/clients/${client._id}`);
+                                      if (onSelectClient) {
+                                        onSelectClient(client);
+                                      } else {
+                                        router.push(`/clients?clientId=${client._id}`);
+                                      }
                                     }}
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />

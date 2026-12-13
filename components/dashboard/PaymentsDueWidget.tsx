@@ -239,7 +239,7 @@ export function PaymentsDueWidget() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
-                      href={`/clients/${item.client._id}`}
+                      href={`/clients?clientId=${item.client._id}`}
                       className="font-extrabold text-gray-900 dark:text-white text-sm hover:text-[#111827] transition-colors truncate"
                     >
                       {item.client.name || 'Unnamed Client'}

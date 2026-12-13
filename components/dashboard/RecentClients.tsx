@@ -53,7 +53,7 @@ export function RecentClients({ clients }: RecentClientsProps) {
               return (
                 <Link
                   key={client._id}
-                  href={`/clients/${client._id}`}
+                  href={`/clients?clientId=${client._id}`}
                   className="py-3 px-2 flex items-center justify-between hover:bg-gray-50/80 dark:hover:bg-neutral-800/60 rounded-[10px] transition-all group gap-2"
                 >
                   <div className="min-w-0 flex-1">

@@ -137,7 +137,7 @@ export function ClientCard({
           if (onSelectClient) {
             onSelectClient(client);
           } else {
-            router.push(`/clients/${client._id}`);
+            router.push(`/clients?clientId=${client._id}`);
           }
         }}
         className="rounded-[10px] border-0 bg-white dark:bg-[#14171d] p-4 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.05)] card-hover group flex flex-col justify-between gap-3 cursor-pointer select-none transition-all"
@@ -182,7 +182,15 @@ export function ClientCard({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]" onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => router.push(`/clients/${client._id}`)}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (onSelectClient) {
+                      onSelectClient(client);
+                    } else {
+                      router.push(`/clients?clientId=${client._id}`);
+                    }
+                  }}
+                >
                   <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
                   <span>View Details</span>
                 </DropdownMenuItem>

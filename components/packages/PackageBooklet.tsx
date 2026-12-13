@@ -13,13 +13,17 @@ import {
   Upload,
   Move,
   ArrowUpDown,
+  Pencil,
+  RotateCcw,
 } from 'lucide-react';
 import { CanvaFontToolbar } from './CanvaFontToolbar';
 
 interface BookletContextType {
   onDragPosition: (id: string, offsetX: number, offsetY: number) => void;
+  onResetPosition: (id: string) => void;
   selectedElementId: string | null;
   textStyles?: Record<string, TextStyleConfig>;
+  zoomScale: number;
 }
 
 const BookletContext = createContext<BookletContextType | null>(null);
@@ -28,6 +32,7 @@ interface PackageBookletProps {
   pkg: PackageData;
   activePageIndex?: number;
   isPrintMode?: boolean;
+  zoom?: number;
   onUpdatePkg?: (updater: (prev: PackageData) => PackageData) => void;
   onOpenImagePicker?: () => void;
   onNavigatePage?: (idx: number) => void;
@@ -75,6 +80,10 @@ interface EditableSpanProps {
   onSelect?: () => void;
 }
 
+function clampOffset(val: number, limit: number): number {
+  return Math.max(-limit, Math.min(limit, val));
+}
+
 function EditableSpan({
   id,
   label,
@@ -93,7 +102,7 @@ function EditableSpan({
   const bookletCtx = useContext(BookletContext);
   const tagRef = useRef<HTMLElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [liveOffset, setLiveOffset] = useState<{ x: number; y: number } | null>(null);
   const justDraggedRef = useRef(false);
 
@@ -104,6 +113,27 @@ function EditableSpan({
   const currentX = liveOffset !== null ? liveOffset.x : baseOffsetX;
   const currentY = liveOffset !== null ? liveOffset.y : baseOffsetY;
 
+  // Editing is only active while the element remains selected
+  const effectiveEditing = isSelected && isEditing;
+
+  // Focus contentEditable element when entering edit mode
+  useEffect(() => {
+    if (effectiveEditing && tagRef.current) {
+      const el = tagRef.current;
+      el.focus();
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } catch {
+        // ignore selection errors
+      }
+    }
+  }, [effectiveEditing]);
+
   const effectiveStyle: React.CSSProperties = {
     ...style,
     display: style.textAlign ? 'block' : (style.display || 'inline-block'),
@@ -111,8 +141,7 @@ function EditableSpan({
       currentX !== 0 || currentY !== 0
         ? `translate(${currentX}px, ${currentY}px)`
         : style.transform,
-    userSelect: isDragging ? 'none' : 'text',
-    touchAction: isDragging ? 'none' : 'auto',
+    userSelect: effectiveEditing ? 'text' : 'none',
   };
 
   if (isPrintMode || !onChange) {
@@ -123,23 +152,39 @@ function EditableSpan({
     );
   }
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    // If actively typing inside the text element (and not clicking outer padding), allow normal text selection
-    if (isFocused && e.target === tagRef.current) {
-      return;
-    }
+  const startDragSession = (
+    e: React.PointerEvent<HTMLElement>,
+    options: { immediate?: boolean; allowTapToEdit?: boolean } = {}
+  ) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
 
+    const { immediate = false, allowTapToEdit = true } = options;
+    const scale = bookletCtx?.zoomScale || 1;
     const startX = e.clientX;
     const startY = e.clientY;
     const startOffsetX = currentX;
     const startOffsetY = currentY;
-    let moved = false;
+    let moved = immediate;
     let latestX = startOffsetX;
     let latestY = startOffsetY;
 
+    if (immediate) {
+      justDraggedRef.current = true;
+      setIsDragging(true);
+      if (effectiveEditing) {
+        tagRef.current?.blur();
+        setIsEditing(false);
+      }
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+      }
+    }
+
     const onPointerMove = (moveEvent: PointerEvent) => {
-      const deltaX = moveEvent.clientX - startX;
-      const deltaY = moveEvent.clientY - startY;
+      const deltaX = (moveEvent.clientX - startX) / scale;
+      const deltaY = (moveEvent.clientY - startY) / scale;
 
       if (!moved && Math.hypot(deltaX, deltaY) > 4) {
         moved = true;
@@ -155,89 +200,198 @@ function EditableSpan({
       }
 
       if (moved) {
-        moveEvent.preventDefault();
-        latestX = Math.round(startOffsetX + deltaX);
-        latestY = Math.round(startOffsetY + deltaY);
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        let rawX = Math.round(startOffsetX + deltaX);
+        const rawY = Math.round(startOffsetY + deltaY);
+        // Gentle snap-to-center when dragging back near X=0
+        if (startOffsetX !== 0 && Math.abs(rawX) <= 5) {
+          rawX = 0;
+        }
+        latestX = clampOffset(rawX, 340);
+        latestY = clampOffset(rawY, 480);
         setLiveOffset({ x: latestX, y: latestY });
       }
     };
 
-    const onPointerUp = () => {
+    const cleanup = (commit: boolean) => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      }
 
       if (moved) {
         setIsDragging(false);
         setLiveOffset(null);
-        bookletCtx?.onDragPosition(id, latestX, latestY);
-        onSelect?.();
-        if (typeof document !== 'undefined') {
-          document.body.style.cursor = '';
-          document.body.style.userSelect = '';
+        if (commit) {
+          bookletCtx?.onDragPosition(id, latestX, latestY);
         }
+        onSelect?.();
         setTimeout(() => {
           justDraggedRef.current = false;
-        }, 50);
+        }, 60);
       }
     };
 
-    window.addEventListener('pointermove', onPointerMove);
+    const onPointerUp = () => {
+      const didMove = moved;
+      cleanup(true);
+      if (!didMove && allowTapToEdit) {
+        if (!isSelected) {
+          onSelect?.();
+        } else if (!effectiveEditing) {
+          setIsEditing(true);
+        }
+      }
+    };
+
+    const onPointerCancel = () => {
+      cleanup(false);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
   };
+
+  const handleBodyPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (effectiveEditing) {
+      e.stopPropagation();
+      return;
+    }
+    // On touch devices, only lock touchAction / intercept drag once selected so page scrolling remains smooth when browsing
+    if (e.pointerType === 'touch' && !isSelected) {
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const onTouchTapUp = (upEv: PointerEvent) => {
+        window.removeEventListener('pointerup', onTouchTapUp);
+        if (Math.hypot(upEv.clientX - startX, upEv.clientY - startY) <= 8) {
+          onSelect?.();
+        }
+      };
+      window.addEventListener('pointerup', onTouchTapUp, { once: true });
+      return;
+    }
+
+    startDragSession(e, { immediate: false, allowTapToEdit: true });
+  };
+
+  const hasOffset = currentX !== 0 || currentY !== 0;
 
   return (
     <span
-      onPointerDown={handlePointerDown}
+      onPointerDown={handleBodyPointerDown}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onSelect?.();
+        setIsEditing(true);
+      }}
+      onClick={(e) => e.stopPropagation()}
       className={`relative ${effectiveStyle.display === 'block' ? 'block' : 'inline-block'} ${
-        isDragging ? 'cursor-grabbing' : isFocused ? '' : 'cursor-grab'
+        isDragging ? 'z-30 cursor-grabbing' : effectiveEditing ? 'z-20 cursor-text' : isSelected ? 'z-20 cursor-grab' : 'cursor-pointer'
       }`}
       style={{
         transform: effectiveStyle.transform,
         display: effectiveStyle.display,
+        touchAction: effectiveEditing ? 'auto' : isSelected ? 'none' : 'pan-y',
       }}
     >
+      {/* Canva-style Floating Action Bar on Selected Element */}
+      {isSelected && (
+        <span
+          className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#18181b]/95 text-white shadow-lg border border-white/15 whitespace-nowrap select-none"
+          style={{ touchAction: 'none' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span
+            role="button"
+            tabIndex={-1}
+            onPointerDown={(e) => startDragSession(e, { immediate: true, allowTapToEdit: false })}
+            className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2C8567] text-white text-[10px] font-semibold cursor-grab active:cursor-grabbing touch-none"
+            title="Drag to move"
+          >
+            <Move className="w-3 h-3" />
+            <span>{isDragging ? `${currentX}, ${currentY}` : 'Move'}</span>
+          </span>
+
+          {!effectiveEditing && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsEditing(true);
+              }}
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-full hover:bg-white/15 text-[10px] font-medium cursor-pointer"
+              title="Edit text"
+            >
+              <Pencil className="w-2.5 h-2.5" />
+              <span>Edit</span>
+            </button>
+          )}
+
+          {hasOffset && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                bookletCtx?.onResetPosition(id);
+              }}
+              className="p-0.5 rounded-full hover:bg-red-500/80 text-white/80 hover:text-white cursor-pointer"
+              title="Reset position"
+            >
+              <RotateCcw className="w-2.5 h-2.5" />
+            </button>
+          )}
+        </span>
+      )}
+
+      {/* Center snap indicator while dragging back to center */}
+      {isDragging && currentX === 0 && (
+        <span className="no-print pointer-events-none absolute -inset-y-3 left-1/2 -translate-x-1/2 w-px bg-[#2C8567]/70" />
+      )}
+
       <Tag
         ref={tagRef as any}
-        contentEditable
+        contentEditable={effectiveEditing}
         suppressContentEditableWarning
-        className={`canva-editable relative transition-[border-color,background-color] duration-150 select-text ${
+        className={`canva-editable relative transition-[border-color,background-color] duration-150 ${
+          effectiveEditing ? 'select-text' : 'select-none'
+        } ${
           isDragging
             ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/15 rounded shadow-lg cursor-grabbing'
+            : effectiveEditing
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/10 rounded shadow-xs cursor-text outline-none'
             : isSelected
-            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/10 rounded shadow-xs cursor-text'
-            : 'hover:ring-1 hover:ring-[#2C8567]/40 hover:bg-[#2C8567]/5 cursor-grab'
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/8 rounded shadow-xs cursor-grab'
+            : 'hover:ring-1 hover:ring-[#2C8567]/45 hover:bg-[#2C8567]/5 rounded'
         } ${className}`}
         style={{
           ...effectiveStyle,
           transform: undefined,
+          touchAction: effectiveEditing ? 'auto' : isSelected ? 'none' : 'pan-y',
         }}
-        title="Drag to move • Click to edit text"
+        title={effectiveEditing ? 'Type to edit • Press Enter or click outside to finish' : 'Tap to select • Drag Move handle or box to reposition'}
         onClick={(e: React.MouseEvent) => {
           e.stopPropagation();
           if (justDraggedRef.current) {
             e.preventDefault();
-            return;
           }
-          onSelect?.();
-        }}
-        onFocus={() => {
-          if (justDraggedRef.current) {
-            tagRef.current?.blur();
-            return;
-          }
-          setIsFocused(true);
-          onSelect?.();
         }}
         onBlur={(e: React.FocusEvent<HTMLElement>) => {
-          setIsFocused(false);
+          setIsEditing(false);
           const clone = e.currentTarget.cloneNode(true) as HTMLElement;
           clone.querySelectorAll('.no-print').forEach((n) => n.remove());
           const text = clone.innerText;
           onChange(text);
         }}
         onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+          if (!effectiveEditing) return;
           if (e.key === 'Escape' || (!multiline && e.key === 'Enter')) {
             e.preventDefault();
             (e.currentTarget as HTMLElement).blur();
@@ -250,10 +404,237 @@ function EditableSpan({
   );
 }
 
+interface DraggableLogoProps {
+  id: string;
+  src: string;
+  heightPx: number;
+  align?: 'left' | 'center' | 'right';
+  isPrintMode?: boolean;
+  isSelected?: boolean;
+  onSelect?: () => void;
+  onResize?: (nextHeight: number) => void;
+}
+
+function DraggableLogo({
+  id,
+  src,
+  heightPx,
+  align = 'center',
+  isPrintMode = false,
+  isSelected = false,
+  onSelect,
+  onResize,
+}: DraggableLogoProps) {
+  const bookletCtx = useContext(BookletContext);
+  const [isDragging, setIsDragging] = useState(false);
+  const [liveOffset, setLiveOffset] = useState<{ x: number; y: number } | null>(null);
+
+  const custom = bookletCtx?.textStyles?.[id];
+  const baseOffsetX = custom?.offsetX || 0;
+  const baseOffsetY = custom?.offsetY || 0;
+  const currentX = liveOffset !== null ? liveOffset.x : baseOffsetX;
+  const currentY = liveOffset !== null ? liveOffset.y : baseOffsetY;
+
+  const transform =
+    currentX !== 0 || currentY !== 0 ? `translate(${currentX}px, ${currentY}px)` : undefined;
+
+  const justifyCls =
+    align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center';
+
+  if (isPrintMode) {
+    return (
+      <div className={`flex ${justifyCls} w-full`} style={{ transform }}>
+        <img
+          src={src}
+          alt="Studio Logo"
+          style={{ height: `${heightPx}px`, width: 'auto', maxWidth: '72%', objectFit: 'contain' }}
+        />
+      </div>
+    );
+  }
+
+  const startDrag = (e: React.PointerEvent<HTMLElement>, immediate = false) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
+
+    if (e.pointerType === 'touch' && !isSelected && !immediate) {
+      const sx = e.clientX;
+      const sy = e.clientY;
+      window.addEventListener(
+        'pointerup',
+        (upEv) => {
+          if (Math.hypot(upEv.clientX - sx, upEv.clientY - sy) <= 8) {
+            onSelect?.();
+          }
+        },
+        { once: true }
+      );
+      return;
+    }
+
+    const scale = bookletCtx?.zoomScale || 1;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startOffsetX = currentX;
+    const startOffsetY = currentY;
+    let moved = immediate;
+    let latestX = startOffsetX;
+    let latestY = startOffsetY;
+
+    if (immediate) {
+      setIsDragging(true);
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+      }
+    }
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const dx = (moveEvent.clientX - startX) / scale;
+      const dy = (moveEvent.clientY - startY) / scale;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        setIsDragging(true);
+        if (typeof document !== 'undefined') {
+          document.body.style.cursor = 'grabbing';
+          document.body.style.userSelect = 'none';
+        }
+      }
+      if (moved) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        let rawX = Math.round(startOffsetX + dx);
+        const rawY = Math.round(startOffsetY + dy);
+        if (startOffsetX !== 0 && Math.abs(rawX) <= 5) rawX = 0;
+        latestX = clampOffset(rawX, 340);
+        latestY = clampOffset(rawY, 480);
+        setLiveOffset({ x: latestX, y: latestY });
+      }
+    };
+
+    const cleanup = (commit: boolean) => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      }
+      if (moved) {
+        setIsDragging(false);
+        setLiveOffset(null);
+        if (commit) bookletCtx?.onDragPosition(id, latestX, latestY);
+        onSelect?.();
+      }
+    };
+
+    const onPointerUp = () => {
+      const didMove = moved;
+      cleanup(true);
+      if (!didMove) onSelect?.();
+    };
+    const onPointerCancel = () => cleanup(false);
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
+  };
+
+  const hasOffset = currentX !== 0 || currentY !== 0;
+
+  return (
+    <div className={`flex ${justifyCls} w-full relative`}>
+      <div
+        onPointerDown={(e) => startDrag(e, false)}
+        onClick={(e) => e.stopPropagation()}
+        className={`relative inline-flex items-center justify-center rounded-lg p-1 transition-all ${
+          isDragging
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/15 cursor-grabbing z-30'
+            : isSelected
+            ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/10 cursor-grab z-20'
+            : 'hover:ring-1 hover:ring-[#2C8567]/50 cursor-pointer'
+        }`}
+        style={{
+          transform,
+          touchAction: isSelected ? 'none' : 'pan-y',
+        }}
+      >
+        {isSelected && (
+          <div
+            className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#18181b]/95 text-white shadow-lg border border-white/15 whitespace-nowrap select-none"
+            style={{ touchAction: 'none' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span
+              role="button"
+              tabIndex={-1}
+              onPointerDown={(e) => startDrag(e, true)}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2C8567] text-white text-[10px] font-semibold cursor-grab active:cursor-grabbing touch-none"
+              title="Drag to move logo"
+            >
+              <Move className="w-3 h-3" />
+              <span>{isDragging ? `${currentX}, ${currentY}` : 'Move'}</span>
+            </span>
+            {onResize && (
+              <>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onResize(Math.max(24, heightPx - 8));
+                  }}
+                  className="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-[10px] font-bold cursor-pointer"
+                  title="Smaller logo"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onResize(Math.min(160, heightPx + 8));
+                  }}
+                  className="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-[10px] font-bold cursor-pointer"
+                  title="Larger logo"
+                >
+                  +
+                </button>
+              </>
+            )}
+            {hasOffset && (
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  bookletCtx?.onResetPosition(id);
+                }}
+                className="p-0.5 rounded-full hover:bg-red-500/80 text-white/80 hover:text-white cursor-pointer"
+                title="Reset logo position"
+              >
+                <RotateCcw className="w-2.5 h-2.5" />
+              </button>
+            )}
+          </div>
+        )}
+        <img
+          src={src}
+          alt="Studio Logo"
+          draggable={false}
+          className="pointer-events-none select-none"
+          style={{ height: `${heightPx}px`, width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function PackageBooklet({
   pkg,
   activePageIndex,
   isPrintMode = false,
+  zoom = 100,
   onUpdatePkg,
   onOpenImagePicker,
   onNavigatePage,
@@ -263,6 +644,8 @@ export function PackageBooklet({
     label: string;
     role: 'headline' | 'script' | 'body';
   } | null>(null);
+  const [selectedLogoId, setSelectedLogoId] = useState<string | null>(null);
+  const activeLogoId = selectedElement ? null : selectedLogoId;
 
   const [activeBgPopoverPageId, setActiveBgPopoverPageId] = useState<string | null>(null);
 
@@ -510,12 +893,16 @@ export function PackageBooklet({
     const textColorClass = isDark ? 'text-white' : 'text-[#2b2725]';
     const isLast = pageIdx === pagesList.length - 1;
     const variant = pkg.designVariant || 'signature';
+    const logoSize = pkg.logoSize || 56;
+    const logoPlacement = pkg.logoPlacement || 'cover';
+    const showInnerPageLogo = Boolean(pkg.logoUrl) && page.type !== 'cover' && page.type !== 'contact' && logoPlacement === 'all';
+    const showContactLogo = Boolean(pkg.logoUrl) && page.type === 'contact' && (logoPlacement === 'cover-contact' || logoPlacement === 'all');
 
     return (
       <div
         key={page.id}
         className={`pdf-sheet ${isLast ? 'pdf-sheet-last' : ''} relative w-full ${
-          isPrintMode ? 'rounded-none shadow-none p-6' : 'aspect-[1/1.4142] rounded-2xl shadow-xl p-5 sm:p-10 md:p-12'
+          isPrintMode ? 'rounded-none shadow-none p-8' : 'aspect-[1/1.4142] rounded-2xl shadow-xl p-5 sm:p-10 md:p-12'
         } overflow-hidden flex flex-col justify-between select-text transition-all mx-auto ${textColorClass}`}
         style={{
           backgroundColor: effectiveBgImage ? 'transparent' : effectiveBgColor,
@@ -525,6 +912,7 @@ export function PackageBooklet({
         }}
         onClick={() => {
           setSelectedElement(null);
+          setSelectedLogoId(null);
           setActiveBgPopoverPageId(null);
         }}
       >
@@ -583,6 +971,25 @@ export function PackageBooklet({
               <span>{pkg.coverBrand || 'STUDIO'} • {page.title || page.type}</span>
             </div>
           </>
+        )}
+
+        {/* Inner Pages Studio Logo (when placement = 'all') */}
+        {showInnerPageLogo && pkg.logoUrl && (
+          <div className="relative z-10 mb-2">
+            <DraggableLogo
+              id={`logo-${page.id}`}
+              src={pkg.logoUrl}
+              heightPx={Math.min(logoSize, 36)}
+              align="center"
+              isPrintMode={isPrintMode}
+              isSelected={activeLogoId === `logo-${page.id}`}
+              onSelect={() => {
+                setSelectedElement(null);
+                setSelectedLogoId(`logo-${page.id}`);
+              }}
+              onResize={(nextH) => updateField('logoSize', nextH)}
+            />
+          </div>
         )}
 
         {/* Page Top Control Bar (Canva-Style: Page #, Background, Delete) */}
@@ -777,6 +1184,23 @@ export function PackageBooklet({
             </div>
 
             <div className="relative z-10 text-left my-auto pl-4 border-l-2 border-amber-300/80 space-y-2">
+              {pkg.logoUrl && (
+                <div className="pb-1">
+                  <DraggableLogo
+                    id="coverLogo"
+                    src={pkg.logoUrl}
+                    heightPx={logoSize}
+                    align="left"
+                    isPrintMode={isPrintMode}
+                    isSelected={activeLogoId === 'coverLogo'}
+                    onSelect={() => {
+                      setSelectedElement(null);
+                      setSelectedLogoId('coverLogo');
+                    }}
+                    onResize={(nextH) => updateField('logoSize', nextH)}
+                  />
+                </div>
+              )}
               <h1 className={pCls('text-2xl sm:text-4xl tracking-[0.22em] uppercase drop-shadow-md', 'text-4xl tracking-[0.22em] uppercase')}>
                 <EditableSpan
                   id="coverBrand"
@@ -837,20 +1261,37 @@ export function PackageBooklet({
 
         {page.type === 'cover' && variant === 'minimal-grid' && (
           <>
-            <div className="relative z-10 flex items-center justify-between px-2 pt-1 text-[#1f2937]">
-              <h1 className="text-xs sm:text-sm tracking-[0.28em] uppercase font-semibold">
-                <EditableSpan
-                  id="coverBrand"
-                  label="Brand Header"
-                  role="headline"
-                  value={pkg.coverBrand || 'STUDIO'}
-                  onChange={(val) => updateField('coverBrand', val)}
-                  style={getStyleFor('coverBrand', 'headline')}
-                  isSelected={selectedElement?.id === 'coverBrand'}
-                  onSelect={() => setSelectedElement({ id: 'coverBrand', label: 'Brand Header', role: 'headline' })}
-                  isPrintMode={isPrintMode}
-                />
-              </h1>
+            <div className="relative z-10 flex items-center justify-between gap-2 px-2 pt-1 text-[#1f2937]">
+              <div className="flex items-center gap-2.5">
+                {pkg.logoUrl && (
+                  <DraggableLogo
+                    id="coverLogo"
+                    src={pkg.logoUrl}
+                    heightPx={Math.min(logoSize, 42)}
+                    align="left"
+                    isPrintMode={isPrintMode}
+                    isSelected={activeLogoId === 'coverLogo'}
+                    onSelect={() => {
+                      setSelectedElement(null);
+                      setSelectedLogoId('coverLogo');
+                    }}
+                    onResize={(nextH) => updateField('logoSize', nextH)}
+                  />
+                )}
+                <h1 className="text-xs sm:text-sm tracking-[0.28em] uppercase font-semibold">
+                  <EditableSpan
+                    id="coverBrand"
+                    label="Brand Header"
+                    role="headline"
+                    value={pkg.coverBrand || 'STUDIO'}
+                    onChange={(val) => updateField('coverBrand', val)}
+                    style={getStyleFor('coverBrand', 'headline')}
+                    isSelected={selectedElement?.id === 'coverBrand'}
+                    onSelect={() => setSelectedElement({ id: 'coverBrand', label: 'Brand Header', role: 'headline' })}
+                    isPrintMode={isPrintMode}
+                  />
+                </h1>
+              </div>
               <span className="text-[10px] tracking-[0.22em] uppercase text-gray-500">
                 <EditableSpan
                   id="clientName"
@@ -905,6 +1346,23 @@ export function PackageBooklet({
                 'relative z-10 text-center mb-8 px-4 mt-auto'
               )}
             >
+              {pkg.logoUrl && (
+                <div className="mb-3">
+                  <DraggableLogo
+                    id="coverLogo"
+                    src={pkg.logoUrl}
+                    heightPx={logoSize}
+                    align="center"
+                    isPrintMode={isPrintMode}
+                    isSelected={activeLogoId === 'coverLogo'}
+                    onSelect={() => {
+                      setSelectedElement(null);
+                      setSelectedLogoId('coverLogo');
+                    }}
+                    onResize={(nextH) => updateField('logoSize', nextH)}
+                  />
+                </div>
+              )}
               <h1
                 className={pCls(
                   'text-xl sm:text-3xl md:text-4xl tracking-[0.25em] sm:tracking-[0.35em] uppercase drop-shadow-md',
@@ -993,7 +1451,6 @@ export function PackageBooklet({
                   'tracking-[0.2em] sm:tracking-[0.25em] text-[8px] sm:text-[10px] uppercase opacity-75',
                   'tracking-[0.25em] text-[10px] uppercase opacity-75'
                 )}
-                style={getStyleFor('coverFooterText', 'body')}
               >
                 <EditableSpan
                   id="coverFooterText"
@@ -1087,9 +1544,6 @@ export function PackageBooklet({
                   'text-[11px] sm:text-xs tracking-widest opacity-80',
                   'text-xs tracking-widest opacity-80'
                 )}
-                style={getStyleFor('whoWeAreFooter', 'script', {
-                  fontSize: '1.15rem',
-                })}
               >
                 <EditableSpan
                   id="whoWeAreFooter"
@@ -1292,7 +1746,6 @@ export function PackageBooklet({
                   'text-[9px] sm:text-[10px] tracking-widest opacity-75',
                   'text-[10px] tracking-widest opacity-75'
                 )}
-                style={getStyleFor('contactWebP3', 'body')}
               >
                 <EditableSpan
                   id="contactWebP3"
@@ -1483,7 +1936,6 @@ export function PackageBooklet({
                     'text-[9px] sm:text-[10px] tracking-widest opacity-75',
                     'text-[10px] tracking-widest opacity-75'
                   )}
-                  style={getStyleFor('contactWebP4', 'body')}
                 >
                   <EditableSpan
                     id="contactWebP4"
@@ -1655,9 +2107,6 @@ export function PackageBooklet({
                   'text-[11px] sm:text-xs tracking-widest opacity-80',
                   'text-xs tracking-widest opacity-80'
                 )}
-                style={getStyleFor('p5Script', 'script', {
-                  fontSize: '1.15rem',
-                })}
               >
                 <EditableSpan
                   id="p5Script"
@@ -1832,9 +2281,6 @@ export function PackageBooklet({
                   'text-[11px] sm:text-xs tracking-widest opacity-80',
                   'text-xs tracking-widest opacity-80'
                 )}
-                style={getStyleFor('p6Script', 'script', {
-                  fontSize: '1.15rem',
-                })}
               >
                 <EditableSpan
                   id="p6Script"
@@ -1978,9 +2424,6 @@ export function PackageBooklet({
                   'text-[11px] sm:text-xs tracking-widest opacity-80',
                   'text-xs tracking-widest opacity-80'
                 )}
-                style={getStyleFor('p7Script', 'script', {
-                  fontSize: '1.15rem',
-                })}
               >
                 <EditableSpan
                   id="p7Script"
@@ -2015,7 +2458,24 @@ export function PackageBooklet({
           <>
             <div />
 
-            <div className="space-y-3 my-auto text-center">
+            <div className="space-y-3 my-auto text-center relative z-10">
+              {showContactLogo && pkg.logoUrl && (
+                <div className="mb-3">
+                  <DraggableLogo
+                    id="contactLogo"
+                    src={pkg.logoUrl}
+                    heightPx={Math.min(logoSize, 72)}
+                    align="center"
+                    isPrintMode={isPrintMode}
+                    isSelected={activeLogoId === 'contactLogo'}
+                    onSelect={() => {
+                      setSelectedElement(null);
+                      setSelectedLogoId('contactLogo');
+                    }}
+                    onResize={(nextH) => updateField('logoSize', nextH)}
+                  />
+                </div>
+              )}
               <h2
                 className={pCls(
                   'text-base sm:text-xl md:text-2xl tracking-[0.25em] uppercase mb-2 sm:mb-3',
@@ -2104,7 +2564,6 @@ export function PackageBooklet({
                   'text-[8px] sm:text-[10px] tracking-[0.25em] uppercase opacity-70',
                   'text-[10px] tracking-[0.25em] uppercase opacity-70'
                 )}
-                style={getStyleFor('tagline', 'body')}
               >
                 <EditableSpan
                   id="tagline"
@@ -2226,10 +2685,7 @@ export function PackageBooklet({
             </div>
 
             <div className={pCls('text-center pt-4 sm:pt-6', 'text-center pt-6')}>
-              <p
-                className="text-[10px] tracking-widest uppercase opacity-70"
-                style={getStyleFor(`customFooter-${page.id}`, 'body')}
-              >
+              <p className="text-[10px] tracking-widest uppercase opacity-70">
                 <EditableSpan
                   id={`customFooter-${page.id}`}
                   label="Footer"
@@ -2284,8 +2740,24 @@ export function PackageBooklet({
             },
           }));
         },
-        selectedElementId: selectedElement?.id || null,
+        onResetPosition: (id) => {
+          if (!onUpdatePkg) return;
+          onUpdatePkg((prev) => ({
+            ...prev,
+            textStyles: {
+              ...(prev.textStyles || {}),
+              [id]: {
+                ...(prev.textStyles?.[id] || {}),
+                offsetX: 0,
+                offsetY: 0,
+                marginTop: 0,
+              },
+            },
+          }));
+        },
+        selectedElementId: selectedElement?.id || activeLogoId || null,
         textStyles: pkg.textStyles || {},
+        zoomScale: Math.max(0.25, zoom / 100),
       }}
     >
       <div className="space-y-3 flex flex-col items-center w-full">

@@ -249,7 +249,7 @@ export default function ActivityPage() {
                           <>
                             <span className="text-gray-300 dark:text-neutral-700">•</span>
                             <Link
-                              href={`/clients/${clientObj._id}`}
+                              href={`/clients?clientId=${clientObj._id}`}
                               className="inline-flex items-center gap-1 font-semibold text-[#111827] hover:underline"
                             >
                               Client: {clientDisplayName}

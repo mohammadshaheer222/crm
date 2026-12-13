@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -35,7 +34,9 @@ import {
 } from '@/components/ui/dialog';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
+import { ClientSidebarDrawer } from '@/components/clients/ClientSidebarDrawer';
 import { StatusBadge } from '@/components/clients/StatusBadge';
+import { useStatuses } from '@/hooks/useClients';
 import { formatDate } from '@/lib/utils';
 
 interface ShootCalendarProps {
@@ -63,6 +64,19 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
   // Quick Add Modal with pre-filled date
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
+
+  // Right-side Lead Details Sidebar
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const { statuses } = useStatuses();
+
+  const handleOpenLeadSidebar = (shoot: CalendarShootEvent) => {
+    if (onShootClick) {
+      onShootClick(shoot);
+      return;
+    }
+    setSelectedDayDate(null);
+    setSelectedClientId(shoot._id);
+  };
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -92,6 +106,13 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
 
   useEffect(() => {
     fetchCalendar();
+    const handleRefresh = () => fetchCalendar();
+    window.addEventListener('client-created', handleRefresh);
+    window.addEventListener('client-updated', handleRefresh);
+    return () => {
+      window.removeEventListener('client-created', handleRefresh);
+      window.removeEventListener('client-updated', handleRefresh);
+    };
   }, []);
 
   // Calendar calculations
@@ -454,16 +475,21 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                       {dayShoots.slice(0, 2).map((shoot) => {
                         const statusColor = shoot.status?.color || '#111827';
                         return (
-                          <div
+                          <button
                             key={shoot._id}
-                            className="p-1 px-1.5 rounded-2xl text-[11px] font-semibold truncate flex items-center gap-1.5 border border-gray-200/80 dark:border-neutral-800 bg-gray-50/80 dark:bg-neutral-800/60 text-gray-900 dark:text-white"
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenLeadSidebar(shoot);
+                            }}
+                            className="w-full text-left p-1 px-1.5 rounded-2xl text-[11px] font-semibold truncate flex items-center gap-1.5 border border-gray-200/80 dark:border-neutral-800 bg-gray-50/80 dark:bg-neutral-800/60 hover:border-gray-300 dark:hover:border-neutral-700 text-gray-900 dark:text-white cursor-pointer transition-colors"
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: statusColor }}
                             />
                             <span className="truncate">{shoot.name}</span>
-                          </div>
+                          </button>
                         );
                       })}
 
@@ -532,12 +558,13 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
 
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Link
-                              href={`/clients/${event._id}`}
-                              className="font-bold text-gray-900 dark:text-white text-sm sm:text-base hover:text-[#111827] transition-colors"
+                            <button
+                              type="button"
+                              onClick={() => handleOpenLeadSidebar(event)}
+                              className="font-bold text-gray-900 dark:text-white text-sm sm:text-base hover:text-[#111827] hover:underline transition-colors cursor-pointer text-left"
                             >
                               {event.name}
-                            </Link>
+                            </button>
 
                             <StatusBadge status={event.status} size="sm" />
 
@@ -588,15 +615,14 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                             </a>
                           </>
                         )}
-                        <Link href={`/clients/${event._id}`}>
-                          <Button
-                            size="sm"
-                            className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer"
-                          >
-                            <span>Open Lead</span>
-                            <ArrowUpRight className="w-3 h-3 ml-1" />
-                          </Button>
-                        </Link>
+                        <Button
+                          size="sm"
+                          onClick={() => handleOpenLeadSidebar(event)}
+                          className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-2xl shadow-xs cursor-pointer"
+                        >
+                          <span>Open Lead</span>
+                          <ArrowUpRight className="w-3 h-3 ml-1" />
+                        </Button>
                       </div>
                     </div>
                   );
@@ -640,16 +666,14 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
             {currentMonthEvents.map((shoot) => (
               <div
                 key={shoot._id}
-                className="p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group"
+                onClick={() => handleOpenLeadSidebar(shoot)}
+                className="p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50/50 dark:bg-neutral-800/30 hover:border-gray-200 dark:hover:border-neutral-700 transition-all flex flex-col justify-between gap-3 group cursor-pointer"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Link
-                      href={`/clients/${shoot._id}`}
-                      className="font-bold text-sm text-gray-900 dark:text-white hover:text-[#111827] transition-colors truncate"
-                    >
+                    <span className="font-bold text-sm text-gray-900 dark:text-white group-hover:underline transition-colors truncate">
                       {shoot.name || 'Unnamed Client'}
-                    </Link>
+                    </span>
                     <StatusBadge status={shoot.status} size="sm" />
                   </div>
 
@@ -671,7 +695,10 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     {shoot.phone && (
                       <button
                         type="button"
-                        onClick={() => openWhatsApp(shoot.phone!)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openWhatsApp(shoot.phone!);
+                        }}
                         className="p-1.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
                         title="WhatsApp"
                       >
@@ -680,13 +707,17 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     )}
                   </div>
 
-                  <Link
-                    href={`/clients/${shoot._id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] hover:underline"
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenLeadSidebar(shoot);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] dark:text-white hover:underline cursor-pointer"
                   >
                     <span>View Shoot</span>
                     <ArrowUpRight className="w-3 h-3" />
-                  </Link>
+                  </button>
                 </div>
               </div>
             ))}
@@ -795,18 +826,14 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         WhatsApp
                       </Button>
                     )}
-                    <Link
-                      href={`/clients/${shoot._id}`}
-                      onClick={() => setSelectedDayDate(null)}
+                    <Button
+                      size="sm"
+                      onClick={() => handleOpenLeadSidebar(shoot)}
+                      className="h-7 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-2xl cursor-pointer"
                     >
-                      <Button
-                        size="sm"
-                        className="h-7 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-2xl cursor-pointer"
-                      >
-                        <Eye className="w-3 h-3 mr-1" />
-                        View Lead
-                      </Button>
-                    </Link>
+                      <Eye className="w-3 h-3 mr-1" />
+                      View Lead
+                    </Button>
                   </div>
                 </div>
               ))
@@ -849,6 +876,19 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
         onSuccess={() => {
           fetchCalendar();
           setAddModalOpen(false);
+        }}
+      />
+
+      {/* Right-Side Lead Details Sidebar */}
+      <ClientSidebarDrawer
+        clientId={selectedClientId}
+        statuses={statuses}
+        open={!!selectedClientId}
+        onOpenChange={(isOpen) => !isOpen && setSelectedClientId(null)}
+        onUpdated={() => fetchCalendar()}
+        onDeleted={() => {
+          setSelectedClientId(null);
+          fetchCalendar();
         }}
       />
     </div>

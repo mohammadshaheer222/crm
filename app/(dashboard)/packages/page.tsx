@@ -98,9 +98,10 @@ export default function PackagesPage() {
     );
     if (pageEls.length < 2) pageEls = [printRoot as HTMLElement]; // fallback: whole thing
     const sizePages = pageEls[0] !== printRoot;
-    // Tag pages so the cloned copy can find them (A4 at 96dpi).
-    const PAGE_PX_W = 794;
-    const PAGE_PX_H = 1123;
+    // Match the 540px reference booklet canvas (aspect 1:1.4142) so all typography,
+    // padding, and custom drag offsets render at full readable A4 scale.
+    const PAGE_PX_W = 540;
+    const PAGE_PX_H = 764;
     pageEls.forEach((el, i) => el.setAttribute('data-pdf-page', String(i)));
 
     setDownloading(true);
@@ -155,6 +156,8 @@ export default function PackagesPage() {
           s.setProperty('visibility', 'visible', 'important');
           s.setProperty('opacity', '1', 'important');
           s.setProperty('height', 'auto', 'important');
+          s.setProperty('width', `${PAGE_PX_W}px`, 'important');
+          s.setProperty('max-width', 'none', 'important');
           s.setProperty('overflow', 'visible', 'important');
           s.setProperty('transform', 'none', 'important');
 
@@ -189,9 +192,9 @@ export default function PackagesPage() {
 
       const renderPage = async (el: HTMLElement, idx: number) => {
         const attempts: Array<[number, boolean]> = [
+          [3, false],
           [2, false],
-          [1.25, false],
-          [1.25, true],
+          [1.5, true],
         ];
         let lastErr: unknown = null;
         for (const [scale, skip] of attempts) {

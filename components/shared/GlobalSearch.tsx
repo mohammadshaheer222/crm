@@ -74,7 +74,10 @@ export function GlobalSearch() {
                   onClick={() => {
                     setOpen(false);
                     setQuery('');
-                    router.push(`/clients/${c._id}`);
+                    window.dispatchEvent(
+                      new CustomEvent('open-client-sidebar', { detail: { clientId: c._id } })
+                    );
+                    router.push(`/clients?clientId=${c._id}`);
                   }}
                   className="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-neutral-800 text-sm transition-colors"
                 >

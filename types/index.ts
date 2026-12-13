@@ -330,6 +330,9 @@ export interface PackageData {
   clientId?: string;
   clientName?: string;
   coverImage: string;
+  logoUrl?: string;
+  logoSize?: number;
+  logoPlacement?: 'cover' | 'cover-contact' | 'all';
   coverBrand: string;
   coverSubtitle: string;
   coverFooterText?: string;

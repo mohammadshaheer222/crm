@@ -233,9 +233,16 @@ export function ClientList({
             statuses={statuses}
             onClientUpdated={handleUpdated}
             onAddClient={onAddClient}
+            onSelectClient={onSelectClient}
           />
         ) : viewMode === 'calendar' ? (
-          <ShootCalendar />
+          <ShootCalendar
+            onShootClick={
+              onSelectClient
+                ? (shoot) => onSelectClient({ _id: shoot._id, name: shoot.name } as Client)
+                : undefined
+            }
+          />
         ) : viewMode === 'kanban' ? (
           /* Kanban Drag & Drop Pipeline View */
           <KanbanBoard
@@ -483,13 +490,14 @@ export function ClientList({
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
-                          <Link
-                            href={`/clients/${c._id}`}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => onSelectClient?.(c)}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors cursor-pointer"
                             title="View client"
                           >
                             <ArrowRight className="w-4 h-4" />
-                          </Link>
+                          </button>
                         </div>
                       </TableCell>
                     </TableRow>
