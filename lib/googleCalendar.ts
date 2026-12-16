@@ -28,10 +28,15 @@ export interface GoogleOAuthConfig {
   clientSecret: string;
   redirectUri: string;
   configured: boolean;
+  enabled: boolean;
   source: 'env' | 'db' | 'none';
 }
 
 export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<GoogleOAuthConfig> {
+  await connectDB();
+  const dbCfg = await PlatformConfig.findOne({ key: 'default' }).lean();
+  const enabled = dbCfg?.googleCalendarEnabled !== false;
+
   const envClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
   const envClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || '';
   const envRedirect = process.env.GOOGLE_REDIRECT_URI?.trim() || '';
@@ -43,12 +48,11 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
       redirectUri:
         envRedirect || (requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : ''),
       configured: true,
+      enabled,
       source: 'env',
     };
   }
 
-  await connectDB();
-  const dbCfg = await PlatformConfig.findOne({ key: 'default' }).lean();
   const dbClientId = dbCfg?.googleClientId?.trim() || '';
   const dbClientSecret = decryptSecret(dbCfg?.googleClientSecret?.trim() || '');
   const dbRedirect = dbCfg?.googleRedirectUri?.trim() || '';
@@ -60,6 +64,7 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
       redirectUri:
         dbRedirect || (requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : ''),
       configured: true,
+      enabled,
       source: 'db',
     };
   }
@@ -69,6 +74,7 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
     clientSecret: '',
     redirectUri: requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : '',
     configured: false,
+    enabled,
     source: 'none',
   };
 }
@@ -459,6 +465,11 @@ export async function syncClientToGoogleCalendars(
   }
 ): Promise<{ syncedUsers: number; removedEvents: number }> {
   if (!tenantId) return { syncedUsers: 0, removedEvents: 0 };
+
+  const cfg = await getGoogleOAuthConfig();
+  if (!cfg.enabled && !options?.forceRemove) {
+    return { syncedUsers: 0, removedEvents: 0 };
+  }
 
   await connectDB();
   const integrations = await GoogleIntegration.find({ tenantId });

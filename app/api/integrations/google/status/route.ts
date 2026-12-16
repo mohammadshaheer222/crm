@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     if (!integration) {
       return NextResponse.json({
         configured: cfg.configured,
+        enabled: cfg.enabled,
         connected: false,
         calendars: [],
       });
@@ -30,10 +31,11 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const includeCalendars = searchParams.get('calendars') === 'true';
-    const calendars = includeCalendars ? await listGoogleCalendars(integration) : [];
+    const calendars = includeCalendars && cfg.enabled ? await listGoogleCalendars(integration) : [];
 
     return NextResponse.json({
       configured: cfg.configured,
+      enabled: cfg.enabled,
       connected: true,
       googleEmail: integration.googleEmail,
       calendarId: integration.calendarId,

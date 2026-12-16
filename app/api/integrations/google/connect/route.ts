@@ -28,6 +28,11 @@ export async function GET(request: NextRequest) {
   const returnTo = rawReturn.startsWith('/') && !rawReturn.startsWith('//') ? rawReturn : '/calendar';
 
   const cfg = await getGoogleOAuthConfig(origin);
+  if (!cfg.enabled) {
+    const fallbackUrl = new URL(returnTo, origin);
+    fallbackUrl.searchParams.set('gcal', 'disabled');
+    return NextResponse.redirect(fallbackUrl.toString());
+  }
   if (!cfg.configured) {
     const fallbackUrl = new URL(returnTo, origin);
     fallbackUrl.searchParams.set('gcal', 'unconfigured');

@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: 'CRM Flow',
   description: 'Studio & Client Management CRM',
   manifest: '/manifest.json',
+  verification: {
+    google: '8jB-0bOOoL1ETYe7pnRk8s_ojZTnC1mdL2JXjKaf158',
+  },
   openGraph: {
     title: 'CRM Flow',
     description: 'Studio & Client Management CRM',

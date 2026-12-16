@@ -281,6 +281,8 @@ export default function SuperAdminDashboardPage() {
   // Google Calendar Platform OAuth Config
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
   const [gcalConfigured, setGcalConfigured] = useState(false);
+  const [gcalEnabled, setGcalEnabled] = useState(true);
+  const [togglingGcal, setTogglingGcal] = useState(false);
   const [gcalSource, setGcalSource] = useState<'env' | 'db' | 'none'>('none');
   const [gcalClientId, setGcalClientId] = useState('');
   const [gcalClientSecret, setGcalClientSecret] = useState('');
@@ -334,6 +336,7 @@ export default function SuperAdminDashboardPage() {
       if (res.ok) {
         const data = await res.json();
         setGcalConfigured(Boolean(data.configured));
+        setGcalEnabled(data.enabled !== false);
         setGcalSource(data.source || 'none');
         if (data.source === 'db') setGcalClientId(data.clientId || '');
         setGcalRedirectUri(data.redirectUri || '');
@@ -354,6 +357,7 @@ export default function SuperAdminDashboardPage() {
           clientId: gcalClientId,
           clientSecret: gcalClientSecret,
           redirectUri: gcalRedirectUri,
+          enabled: gcalEnabled,
         }),
       });
       const data = await res.json();
@@ -369,9 +373,35 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
+  const handleToggleGoogleEnabled = async (nextEnabled: boolean) => {
+    setTogglingGcal(true);
+    const prev = gcalEnabled;
+    setGcalEnabled(nextEnabled);
+    try {
+      const res = await fetch('/api/admin/google-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update status');
+      toast.success(
+        nextEnabled
+          ? 'Google Calendar button enabled for studios'
+          : 'Google Calendar button disabled across CRM'
+      );
+    } catch (err: unknown) {
+      setGcalEnabled(prev);
+      toast.error(err instanceof Error ? err.message : 'Failed to toggle Google Calendar');
+    } finally {
+      setTogglingGcal(false);
+    }
+  };
+
   useEffect(() => {
     fetchPhotographers();
     fetchAdminProfile();
+    fetchGoogleConfig();
   }, []);
 
   const studioAdmins = useMemo(
@@ -760,20 +790,40 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                fetchGoogleConfig();
-                setGcalModalOpen(true);
-              }}
-              className="rounded-2xl text-xs"
-              title="Configure Google OAuth for 1-click user Calendar Sync"
-            >
-              <CalendarClock className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-              Google Calendar Setup
-            </Button>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
+              <button
+                type="button"
+                onClick={() => {
+                  fetchGoogleConfig();
+                  setGcalModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800 dark:text-neutral-200 hover:opacity-80 cursor-pointer"
+                title="Configure Google OAuth for 1-click user Calendar Sync"
+              >
+                <CalendarClock
+                  className={`w-3.5 h-3.5 ${gcalEnabled ? 'text-emerald-600' : 'text-gray-400'}`}
+                />
+                <span>Google Calendar</span>
+              </button>
+              <span className="h-3.5 w-px bg-gray-200 dark:bg-neutral-700" />
+              <div className="flex items-center gap-1.5">
+                <Switch
+                  checked={gcalEnabled}
+                  disabled={togglingGcal}
+                  onCheckedChange={handleToggleGoogleEnabled}
+                  aria-label="Enable or disable Google Calendar button"
+                />
+                <span
+                  className={`text-[10px] font-bold uppercase ${
+                    gcalEnabled
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-400 dark:text-neutral-500'
+                  }`}
+                >
+                  {gcalEnabled ? 'ON' : 'OFF'}
+                </span>
+              </div>
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -2158,6 +2208,22 @@ export default function SuperAdminDashboardPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveGoogleConfig} className="space-y-3.5 pt-1">
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800">
+              <div>
+                <p className="text-xs font-bold text-gray-900 dark:text-white">
+                  Enable Google Calendar Button
+                </p>
+                <p className="text-[11px] text-gray-500 dark:text-neutral-400">
+                  Show 1-click Google Calendar connect &amp; real-time Booked sync for studios
+                </p>
+              </div>
+              <Switch
+                checked={gcalEnabled}
+                disabled={togglingGcal}
+                onCheckedChange={handleToggleGoogleEnabled}
+              />
+            </div>
+
             <div className="p-3 rounded-xl bg-gray-50 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-gray-800 dark:text-neutral-200">

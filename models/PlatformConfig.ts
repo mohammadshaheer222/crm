@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface IPlatformConfig extends Document {
   key: string;
+  googleCalendarEnabled?: boolean;
   googleClientId?: string;
   googleClientSecret?: string;
   googleRedirectUri?: string;
@@ -13,6 +14,7 @@ export interface IPlatformConfig extends Document {
 const PlatformConfigSchema = new Schema<IPlatformConfig>(
   {
     key: { type: String, required: true, unique: true, default: 'default' },
+    googleCalendarEnabled: { type: Boolean, default: true },
     googleClientId: { type: String, trim: true },
     googleClientSecret: { type: String, trim: true },
     googleRedirectUri: { type: String, trim: true },

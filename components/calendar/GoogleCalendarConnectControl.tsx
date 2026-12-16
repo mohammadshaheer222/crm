@@ -22,6 +22,7 @@ interface CalendarOption {
 interface GoogleStatusState {
   loading: boolean;
   configured: boolean;
+  enabled: boolean;
   connected: boolean;
   googleEmail?: string;
   calendarId?: string;
@@ -45,6 +46,7 @@ export function GoogleCalendarConnectControl({
   const [state, setState] = useState<GoogleStatusState>({
     loading: true,
     configured: true,
+    enabled: true,
     connected: false,
     calendars: [],
   });
@@ -63,6 +65,7 @@ export function GoogleCalendarConnectControl({
         ...prev,
         loading: false,
         configured: Boolean(data.configured),
+        enabled: data.enabled !== false,
         connected: Boolean(data.connected),
         googleEmail: data.googleEmail,
         calendarId: data.calendarId || 'primary',
@@ -95,6 +98,8 @@ export function GoogleCalendarConnectControl({
       toast.error(
         'Google OAuth is not configured yet. Ask your Super Admin to set Google Client ID & Secret in Admin -> Google Calendar Setup.'
       );
+    } else if (gcal === 'disabled') {
+      toast.info('Google Calendar sync is currently disabled by administrator.');
     } else if (gcal === 'cancelled') {
       toast.info('Google Calendar connection was cancelled.');
     } else if (gcal === 'error') {
@@ -183,6 +188,10 @@ export function GoogleCalendarConnectControl({
         <span className="hidden sm:inline">Checking GCal...</span>
       </div>
     );
+  }
+
+  if (!state.enabled) {
+    return null;
   }
 
   if (!state.connected) {

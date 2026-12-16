@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { connectDB } from '@/lib/db';
 import GoogleIntegration from '@/models/GoogleIntegration';
-import { syncAllBookedClientsForIntegration } from '@/lib/googleCalendar';
+import {
+  getGoogleOAuthConfig,
+  syncAllBookedClientsForIntegration,
+} from '@/lib/googleCalendar';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
 
@@ -20,6 +23,14 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
+    const cfg = await getGoogleOAuthConfig(new URL(request.url).origin);
+    if (!cfg.enabled) {
+      return NextResponse.json(
+        { error: 'Google Calendar is currently disabled by administrator' },
+        { status: 403 }
+      );
+    }
+
     await connectDB();
     const integration = await GoogleIntegration.findOne({ userId: user.userId });
     if (!integration) {
