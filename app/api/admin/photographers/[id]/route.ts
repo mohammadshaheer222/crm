@@ -69,6 +69,10 @@ export async function PATCH(
     if (Array.isArray(body.allowedNavItems)) {
       user.allowedNavItems = body.allowedNavItems.map(String);
     }
+    if (typeof body.googleCalendarEnabled === 'boolean') {
+      user.googleCalendarEnabled = body.googleCalendarEnabled;
+      user.markModified('googleCalendarEnabled');
+    }
 
     // Subscription actions
     if (body.subscriptionAction) {
@@ -134,6 +138,12 @@ export async function PATCH(
     }
 
     await user.save();
+    if (typeof body.googleCalendarEnabled === 'boolean') {
+      await User.updateOne(
+        { _id: id },
+        { $set: { googleCalendarEnabled: body.googleCalendarEnabled } }
+      );
+    }
     invalidateCache('auth:me:');
 
     const plain = user.toObject();
@@ -142,6 +152,10 @@ export async function PATCH(
       data: {
         ...safeUser,
         _id: user._id.toString(),
+        googleCalendarEnabled:
+          typeof body.googleCalendarEnabled === 'boolean'
+            ? body.googleCalendarEnabled
+            : user.googleCalendarEnabled !== false,
         subscriptionStatus: evaluateSubscription(user),
       },
     });

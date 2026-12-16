@@ -7,6 +7,7 @@ import {
   exchangeCodeForTokens,
   fetchGoogleUserEmail,
   getGoogleOAuthConfig,
+  getRequestOrigin,
   syncAllBookedClientsForIntegration,
   verifyGoogleStateToken,
   verifyGoogleTxToken,
@@ -14,7 +15,7 @@ import {
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
-  const origin = url.origin;
+  const origin = getRequestOrigin(request);
   const code = url.searchParams.get('code');
   const stateParam = url.searchParams.get('state');
   const oauthError = url.searchParams.get('error');

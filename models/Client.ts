@@ -226,7 +226,8 @@ if (
     !mongoose.models.Client.schema.path('followUpTime') ||
     !mongoose.models.Client.schema.path('followUpReason') ||
     !mongoose.models.Client.schema.path('notepadContent') ||
-    !mongoose.models.Client.schema.path('movedToSettled'))
+    !mongoose.models.Client.schema.path('movedToSettled') ||
+    !mongoose.models.Client.schema.path('eventPrograms'))
 ) {
   delete mongoose.models.Client;
 }

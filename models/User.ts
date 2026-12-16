@@ -24,6 +24,7 @@ export interface IUser extends Document {
   parentAdminId?: mongoose.Types.ObjectId;
   subscription?: IUserSubscription;
   allowedNavItems?: string[];
+  googleCalendarEnabled?: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(password: string): Promise<boolean>;
@@ -74,6 +75,7 @@ const UserSchema = new Schema<IUser>(
     parentAdminId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     subscription: { type: SubscriptionSchema, default: undefined },
     allowedNavItems: { type: [String], default: undefined },
+    googleCalendarEnabled: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
@@ -92,7 +94,8 @@ if (
   mongoose.models.User &&
   (!mongoose.models.User.schema.path('subscription') ||
     !mongoose.models.User.schema.path('plainPassword') ||
-    !mongoose.models.User.schema.path('avatarUrl'))
+    !mongoose.models.User.schema.path('avatarUrl') ||
+    !mongoose.models.User.schema.path('googleCalendarEnabled'))
 ) {
   delete mongoose.models.User;
 }

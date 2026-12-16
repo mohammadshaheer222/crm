@@ -109,6 +109,7 @@ interface PhotographerRecord {
   parentAdminId?: string;
   parentStudioName?: string;
   allowedNavItems?: string[];
+  googleCalendarEnabled?: boolean;
   subscriptionStatus: SubscriptionStatus;
   createdAt: string;
 }
@@ -575,6 +576,34 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
+  const handleToggleUserGoogleCalendar = async (p: PhotographerRecord) => {
+    const nextEnabled = p.googleCalendarEnabled === false;
+    setPhotographers((prev) =>
+      prev.map((item) =>
+        item._id === p._id ? { ...item, googleCalendarEnabled: nextEnabled } : item
+      )
+    );
+    try {
+      const res = await fetch(`/api/admin/photographers/${p._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleCalendarEnabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update Google Calendar access');
+      toast.success(
+        `${p.name}: Google Calendar ${nextEnabled ? 'enabled' : 'disabled'}`
+      );
+    } catch (err: unknown) {
+      setPhotographers((prev) =>
+        prev.map((item) =>
+          item._id === p._id ? { ...item, googleCalendarEnabled: !nextEnabled } : item
+        )
+      );
+      toast.error(err instanceof Error ? err.message : 'Failed to update Google Calendar access');
+    }
+  };
+
   const handleToggleNav = (href: string, checked: boolean) => {
     setSelectedNavItems((prev) =>
       checked ? (prev.includes(href) ? prev : [...prev, href]) : prev.filter((x) => x !== href)
@@ -790,40 +819,20 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
-              <button
-                type="button"
-                onClick={() => {
-                  fetchGoogleConfig();
-                  setGcalModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800 dark:text-neutral-200 hover:opacity-80 cursor-pointer"
-                title="Configure Google OAuth for 1-click user Calendar Sync"
-              >
-                <CalendarClock
-                  className={`w-3.5 h-3.5 ${gcalEnabled ? 'text-emerald-600' : 'text-gray-400'}`}
-                />
-                <span>Google Calendar</span>
-              </button>
-              <span className="h-3.5 w-px bg-gray-200 dark:bg-neutral-700" />
-              <div className="flex items-center gap-1.5">
-                <Switch
-                  checked={gcalEnabled}
-                  disabled={togglingGcal}
-                  onCheckedChange={handleToggleGoogleEnabled}
-                  aria-label="Enable or disable Google Calendar button"
-                />
-                <span
-                  className={`text-[10px] font-bold uppercase ${
-                    gcalEnabled
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-gray-400 dark:text-neutral-500'
-                  }`}
-                >
-                  {gcalEnabled ? 'ON' : 'OFF'}
-                </span>
-              </div>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                fetchGoogleConfig();
+                setGcalModalOpen(true);
+              }}
+              className="rounded-2xl text-xs"
+              title="Configure Google OAuth for 1-click user Calendar Sync"
+            >
+              <CalendarClock className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+              Google Calendar Setup
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -1030,6 +1039,7 @@ export default function SuperAdminDashboardPage() {
                     <TableHead className="text-xs font-semibold">Role &amp; Specialty</TableHead>
                     <TableHead className="text-xs font-semibold">Free Subscription</TableHead>
                     <TableHead className="text-xs font-semibold">Account</TableHead>
+                    <TableHead className="text-xs font-semibold">Google Calendar</TableHead>
                     <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1220,6 +1230,26 @@ export default function SuperAdminDashboardPage() {
                               </>
                             )}
                           </button>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="inline-flex items-center gap-2">
+                            <Switch
+                              checked={p.googleCalendarEnabled !== false}
+                              onCheckedChange={() => handleToggleUserGoogleCalendar(p)}
+                              aria-label={`Toggle Google Calendar for ${p.name}`}
+                            />
+                            <span
+                              className={cn(
+                                'text-[11px] font-bold',
+                                p.googleCalendarEnabled !== false
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-gray-400 dark:text-neutral-500'
+                              )}
+                            >
+                              {p.googleCalendarEnabled !== false ? 'Enabled' : 'Disabled'}
+                            </span>
+                          </div>
                         </TableCell>
 
                         <TableCell className="text-right">

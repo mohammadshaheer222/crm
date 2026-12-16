@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { connectDB } from '@/lib/db';
 import Client, { IClient, IEventProgram, IEventProgramGoogleSync } from '@/models/Client';
 import Status from '@/models/Status';
+import User from '@/models/User';
 import GoogleIntegration, { IGoogleIntegration } from '@/models/GoogleIntegration';
 import PlatformConfig from '@/models/PlatformConfig';
 import { decryptSecret, encryptSecret } from '@/lib/crypto';
@@ -32,6 +33,28 @@ export interface GoogleOAuthConfig {
   source: 'env' | 'db' | 'none';
 }
 
+export async function isUserGoogleCalendarAllowed(userId: string): Promise<boolean> {
+  if (!userId) return true;
+  await connectDB();
+  const u = await User.findById(userId).select('googleCalendarEnabled').lean();
+  return u ? u.googleCalendarEnabled !== false : true;
+}
+
+export function getRequestOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+  if (forwardedHost) {
+    const proto =
+      forwardedProto ||
+      (forwardedHost.startsWith('localhost') || forwardedHost.startsWith('127.0.0.1')
+        ? 'http'
+        : 'https');
+    return `${proto}://${forwardedHost}`;
+  }
+  return url.origin;
+}
+
 export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<GoogleOAuthConfig> {
   await connectDB();
   const dbCfg = await PlatformConfig.findOne({ key: 'default' }).lean();
@@ -40,13 +63,13 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
   const envClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
   const envClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || '';
   const envRedirect = process.env.GOOGLE_REDIRECT_URI?.trim() || '';
+  const dynamicRedirect = requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : '';
 
   if (envClientId && envClientSecret) {
     return {
       clientId: envClientId,
       clientSecret: envClientSecret,
-      redirectUri:
-        envRedirect || (requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : ''),
+      redirectUri: dynamicRedirect || envRedirect,
       configured: true,
       enabled,
       source: 'env',
@@ -61,8 +84,7 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
     return {
       clientId: dbClientId,
       clientSecret: dbClientSecret,
-      redirectUri:
-        dbRedirect || (requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : ''),
+      redirectUri: dynamicRedirect || dbRedirect,
       configured: true,
       enabled,
       source: 'db',
@@ -72,7 +94,7 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
   return {
     clientId: '',
     clientSecret: '',
-    redirectUri: requestOrigin ? `${requestOrigin}/api/integrations/google/callback` : '',
+    redirectUri: dynamicRedirect,
     configured: false,
     enabled,
     source: 'none',
@@ -530,7 +552,18 @@ export async function syncClientToGoogleCalendars(
     return { syncedUsers: 0, removedEvents: 0 };
   }
 
-  const activeIntegrations = integrations.filter((i) => integrationMatchesClient(i, client));
+  const rawActiveIntegrations = integrations.filter((i) => integrationMatchesClient(i, client));
+  const integrationUserIds = rawActiveIntegrations.map((i) => i.userId).filter(Boolean);
+  const enabledUsers =
+    integrationUserIds.length > 0
+      ? await User.find({ _id: { $in: integrationUserIds } })
+          .select('_id googleCalendarEnabled')
+          .lean()
+      : [];
+  const disabledUserIds = new Set(
+    enabledUsers.filter((u) => u.googleCalendarEnabled === false).map((u) => String(u._id))
+  );
+  const activeIntegrations = rawActiveIntegrations.filter((i) => !disabledUserIds.has(i.userId));
   const activeUserIds = new Set(activeIntegrations.map((i) => i.userId));
 
   let syncedUsersCount = 0;

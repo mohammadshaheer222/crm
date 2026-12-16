@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSuperAdmin } from '@/lib/apiMiddleware';
 import { connectDB } from '@/lib/db';
 import PlatformConfig from '@/models/PlatformConfig';
-import { getGoogleOAuthConfig } from '@/lib/googleCalendar';
+import { getGoogleOAuthConfig, getRequestOrigin } from '@/lib/googleCalendar';
 import { encryptSecret } from '@/lib/crypto';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   if (error) return error;
 
   try {
-    const origin = new URL(request.url).origin;
+    const origin = getRequestOrigin(request);
     const cfg = await getGoogleOAuthConfig(origin);
     return NextResponse.json({
       configured: cfg.configured,
@@ -72,7 +72,7 @@ export async function PUT(request: NextRequest) {
         googleCalendarEnabled: enabledValue,
         googleClientId: clientId,
         googleClientSecret: finalEncryptedSecret,
-        googleRedirectUri: redirectUri || existing?.googleRedirectUri || '',
+        googleRedirectUri: '',
         updatedBy: user?.userId,
       },
       { upsert: true, new: true }

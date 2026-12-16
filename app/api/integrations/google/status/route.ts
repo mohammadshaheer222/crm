@@ -4,6 +4,8 @@ import { connectDB } from '@/lib/db';
 import GoogleIntegration from '@/models/GoogleIntegration';
 import {
   getGoogleOAuthConfig,
+  getRequestOrigin,
+  isUserGoogleCalendarAllowed,
   listGoogleCalendars,
 } from '@/lib/googleCalendar';
 import { handleApiError } from '@/lib/apiError';
@@ -14,16 +16,19 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const origin = new URL(request.url).origin;
-    const [cfg, integration] = await Promise.all([
+    const origin = getRequestOrigin(request);
+    const [cfg, userAllowed, integration] = await Promise.all([
       getGoogleOAuthConfig(origin),
+      isUserGoogleCalendarAllowed(user.userId),
       connectDB().then(() => GoogleIntegration.findOne({ userId: user.userId })),
     ]);
+
+    const effectiveEnabled = cfg.enabled && userAllowed;
 
     if (!integration) {
       return NextResponse.json({
         configured: cfg.configured,
-        enabled: cfg.enabled,
+        enabled: effectiveEnabled,
         connected: false,
         calendars: [],
       });
@@ -31,11 +36,12 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const includeCalendars = searchParams.get('calendars') === 'true';
-    const calendars = includeCalendars && cfg.enabled ? await listGoogleCalendars(integration) : [];
+    const calendars =
+      includeCalendars && effectiveEnabled ? await listGoogleCalendars(integration) : [];
 
     return NextResponse.json({
       configured: cfg.configured,
-      enabled: cfg.enabled,
+      enabled: effectiveEnabled,
       connected: true,
       googleEmail: integration.googleEmail,
       calendarId: integration.calendarId,

@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
         _id: u._id.toString(),
         parentAdminId: u.parentAdminId ? u.parentAdminId.toString() : undefined,
         parentStudioName: parentInfo?.studioName || parentInfo?.name || undefined,
+        googleCalendarEnabled: u.googleCalendarEnabled !== false,
         subscriptionStatus: subEval,
       };
     });

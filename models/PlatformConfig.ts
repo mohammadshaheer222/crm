@@ -23,6 +23,13 @@ const PlatformConfigSchema = new Schema<IPlatformConfig>(
   { timestamps: true }
 );
 
+if (
+  mongoose.models.PlatformConfig &&
+  !mongoose.models.PlatformConfig.schema.path('googleCalendarEnabled')
+) {
+  delete mongoose.models.PlatformConfig;
+}
+
 const PlatformConfig: Model<IPlatformConfig> =
   mongoose.models.PlatformConfig ||
   mongoose.model<IPlatformConfig>('PlatformConfig', PlatformConfigSchema);

@@ -4,6 +4,8 @@ import { connectDB } from '@/lib/db';
 import GoogleIntegration from '@/models/GoogleIntegration';
 import {
   getGoogleOAuthConfig,
+  getRequestOrigin,
+  isUserGoogleCalendarAllowed,
   syncAllBookedClientsForIntegration,
 } from '@/lib/googleCalendar';
 import { checkRateLimit } from '@/lib/rateLimit';
@@ -23,8 +25,11 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const cfg = await getGoogleOAuthConfig(new URL(request.url).origin);
-    if (!cfg.enabled) {
+    const [cfg, userAllowed] = await Promise.all([
+      getGoogleOAuthConfig(getRequestOrigin(request)),
+      isUserGoogleCalendarAllowed(user.userId),
+    ]);
+    if (!cfg.enabled || !userAllowed) {
       return NextResponse.json(
         { error: 'Google Calendar is currently disabled by administrator' },
         { status: 403 }

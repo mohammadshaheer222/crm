@@ -6,6 +6,8 @@ import { generatePkcePair } from '@/lib/crypto';
 import {
   getGoogleOAuthConfig,
   getGoogleAuthUrl,
+  getRequestOrigin,
+  isUserGoogleCalendarAllowed,
   signGoogleStateToken,
   signGoogleTxToken,
 } from '@/lib/googleCalendar';
@@ -22,13 +24,16 @@ export async function GET(request: NextRequest) {
   if (error) return error;
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const origin = new URL(request.url).origin;
+  const origin = getRequestOrigin(request);
   const { searchParams } = new URL(request.url);
   const rawReturn = searchParams.get('returnTo') || '/calendar';
   const returnTo = rawReturn.startsWith('/') && !rawReturn.startsWith('//') ? rawReturn : '/calendar';
 
-  const cfg = await getGoogleOAuthConfig(origin);
-  if (!cfg.enabled) {
+  const [cfg, userAllowed] = await Promise.all([
+    getGoogleOAuthConfig(origin),
+    isUserGoogleCalendarAllowed(user.userId),
+  ]);
+  if (!cfg.enabled || !userAllowed) {
     const fallbackUrl = new URL(returnTo, origin);
     fallbackUrl.searchParams.set('gcal', 'disabled');
     return NextResponse.redirect(fallbackUrl.toString());
