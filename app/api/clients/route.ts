@@ -11,6 +11,7 @@ import { ensureDefaultStatuses } from '@/lib/defaultStatuses';
 import { seedSampleClientsIfEmpty } from '@/lib/serverSeed';
 import { getCached, setCached, invalidateCache } from '@/lib/serverCache';
 import { getTenantId } from '@/lib/tenant';
+import { isBookedStatusName, syncClientToGoogleCalendars } from '@/lib/googleCalendar';
 import { z } from 'zod';
 
 const createClientSchema = z.object({
@@ -387,6 +388,13 @@ export async function POST(request: NextRequest) {
       description: `Client ${clientId} created`,
     }).catch(() => {});
 
+    // Sync with Google Calendar in real time if created directly in Booked stage
+    if (isBookedStatusName(statusDoc.name) && effectiveDates.length > 0) {
+      await syncClientToGoogleCalendars(client, statusDoc.name, tenantId).catch((syncErr) => {
+        console.warn('Google Calendar sync on create failed:', syncErr);
+      });
+    }
+
     invalidateCache();
 
     const responseClient = {
@@ -418,6 +426,7 @@ export async function DELETE(request: NextRequest) {
     await connectDB();
     const result = await Client.deleteMany({ tenantId });
     await Activity.deleteMany({ tenantId, clientId: { $exists: true } });
+
     invalidateCache();
 
     return NextResponse.json({

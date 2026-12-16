@@ -52,9 +52,16 @@ export interface ICrewAssignment {
   payout?: number;
 }
 
+export interface IEventProgramGoogleSync {
+  userId: string;
+  eventId: string;
+  calendarId?: string;
+}
+
 export interface IEventProgram {
   date: string;
   program?: string;
+  googleEvents?: IEventProgramGoogleSync[];
 }
 
 export interface IClient extends Document {
@@ -122,6 +129,13 @@ const ClientSchema = new Schema<IClient>(
       {
         date: { type: String, required: true, trim: true },
         program: { type: String, trim: true, default: '' },
+        googleEvents: [
+          {
+            userId: { type: String, required: true },
+            eventId: { type: String, required: true },
+            calendarId: { type: String },
+          },
+        ],
       },
     ],
     district: { type: String, trim: true },

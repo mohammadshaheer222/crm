@@ -74,9 +74,16 @@ export interface CrewAssignment {
   payout?: number;
 }
 
+export interface EventProgramGoogleSync {
+  userId: string;
+  eventId: string;
+  calendarId?: string;
+}
+
 export interface EventProgramItem {
   date: string;
   program?: string;
+  googleEvents?: EventProgramGoogleSync[];
 }
 
 export interface Client {

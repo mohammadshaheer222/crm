@@ -900,10 +900,20 @@ export function ClientSidebarDrawer({
                       </div>
 
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200">
-                            Event Date &amp; Program
-                          </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200">
+                              Event Date &amp; Program
+                            </label>
+                            {client.eventPrograms?.some(
+                              (ep) => Array.isArray(ep.googleEvents) && ep.googleEvents.length > 0
+                            ) && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[9px] font-bold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                GCal Synced
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             onClick={() =>

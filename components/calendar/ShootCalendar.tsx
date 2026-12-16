@@ -36,6 +36,7 @@ import { openWhatsApp } from '@/lib/whatsapp';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
 import { ClientSidebarDrawer } from '@/components/clients/ClientSidebarDrawer';
 import { StatusBadge } from '@/components/clients/StatusBadge';
+import { GoogleCalendarConnectControl } from '@/components/calendar/GoogleCalendarConnectControl';
 import { useStatuses } from '@/hooks/useClients';
 import { formatDate } from '@/lib/utils';
 
@@ -346,6 +347,9 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                 <List className="w-4 h-4" />
               </button>
             </div>
+
+            {/* 1-Click Google Calendar Connect / Status */}
+            <GoogleCalendarConnectControl variant="toolbar" returnTo="/calendar" />
 
             {/* Quick Add Client Button in Primary Color #111827 */}
             <Button

@@ -9,6 +9,7 @@ import { isValidObjectId, handleApiError } from '@/lib/apiError';
 import { invalidateCache } from '@/lib/serverCache';
 import { getSampleLeadById } from '@/lib/sampleLeads';
 import { getTenantId } from '@/lib/tenant';
+import { syncClientToGoogleCalendars } from '@/lib/googleCalendar';
 
 export async function GET(
   request: NextRequest,
@@ -105,20 +106,43 @@ export async function PATCH(
     const client = await Client.findOne({ _id: id, tenantId });
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
+    const previousEventPrograms = Array.isArray(client.eventPrograms)
+      ? client.eventPrograms.map((ep) => ({
+          date: ep.date,
+          program: ep.program,
+          googleEvents: Array.isArray(ep.googleEvents)
+            ? ep.googleEvents.map((ge) => ({
+                userId: ge.userId,
+                eventId: ge.eventId,
+                calendarId: ge.calendarId,
+              }))
+            : [],
+        }))
+      : [];
+
     if (name !== undefined) client.name = typeof name === 'string' ? name.trim() : name;
     if (phone !== undefined) client.phone = typeof phone === 'string' ? phone.trim() : phone;
     if (date !== undefined) client.date = date;
     if (dates !== undefined) client.dates = dates;
     if (eventPrograms !== undefined && Array.isArray(eventPrograms)) {
+      const existingByDate = new Map(previousEventPrograms.map((ep) => [ep.date, ep]));
       const cleanedEventPrograms = eventPrograms
-        .map((ep: { date?: string; program?: string }) => ({
-          date: typeof ep?.date === 'string' ? ep.date.trim() : '',
-          program: typeof ep?.program === 'string' ? ep.program.trim() : '',
-        }))
+        .map((ep: { date?: string; program?: string }) => {
+          const d = typeof ep?.date === 'string' ? ep.date.trim() : '';
+          const existing = existingByDate.get(d);
+          return {
+            date: d,
+            program: typeof ep?.program === 'string' ? ep.program.trim() : '',
+            googleEvents: existing?.googleEvents || [],
+          };
+        })
         .filter((ep) => ep.date);
       client.eventPrograms = cleanedEventPrograms;
       client.dates = cleanedEventPrograms.map((ep) => ep.date);
       client.date = cleanedEventPrograms[0]?.date || '';
+    } else if (date !== undefined && typeof date === 'string' && (!Array.isArray(client.eventPrograms) || client.eventPrograms.length === 0)) {
+      const trimmedDate = date.trim();
+      client.eventPrograms = trimmedDate ? [{ date: trimmedDate, program: '', googleEvents: [] }] : [];
     }
     if (district !== undefined) client.district = district;
     if (location !== undefined) client.location = location;
@@ -226,6 +250,17 @@ export async function PATCH(
     }
 
     await client.save();
+
+    // Real-time sync to connected Google Calendars whenever status/dates/details change
+    const statusDoc = client.status
+      ? await Status.findById(client.status).select('name').lean()
+      : null;
+    await syncClientToGoogleCalendars(client, statusDoc?.name || '', tenantId, {
+      previousEventPrograms,
+    }).catch((syncErr) => {
+      console.warn('Google Calendar sync on update failed:', syncErr);
+    });
+
     invalidateCache();
     const updated = await Client.findById(id)
       .populate('status', 'name color whatsappMessage')
@@ -269,6 +304,14 @@ export async function DELETE(
         );
       }
 
+      const existingClient = await Client.findOne({ _id: id, tenantId });
+      if (!existingClient) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+
+      await syncClientToGoogleCalendars(existingClient, '', tenantId, {
+        forceRemove: true,
+        skipSave: true,
+      }).catch(() => {});
+
       const client = await Client.findOneAndDelete({ _id: id, tenantId }).select('_id name').lean();
       if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
@@ -290,10 +333,10 @@ export async function DELETE(
       { _id: id, tenantId },
       { isArchived: true },
       { new: true }
-    )
-      .select('_id')
-      .lean();
+    );
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+
+    await syncClientToGoogleCalendars(client, '', tenantId, { forceRemove: true }).catch(() => {});
 
     void Activity.create({
       clientId: client._id,

@@ -278,6 +278,15 @@ export default function SuperAdminDashboardPage() {
   const [profileAvatarDraft, setProfileAvatarDraft] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Google Calendar Platform OAuth Config
+  const [gcalModalOpen, setGcalModalOpen] = useState(false);
+  const [gcalConfigured, setGcalConfigured] = useState(false);
+  const [gcalSource, setGcalSource] = useState<'env' | 'db' | 'none'>('none');
+  const [gcalClientId, setGcalClientId] = useState('');
+  const [gcalClientSecret, setGcalClientSecret] = useState('');
+  const [gcalRedirectUri, setGcalRedirectUri] = useState('');
+  const [savingGcal, setSavingGcal] = useState(false);
+
   // Delete Confirm
   const [deletingUser, setDeletingUser] = useState<PhotographerRecord | null>(null);
   const [deletingLoading, setDeletingLoading] = useState(false);
@@ -316,6 +325,47 @@ export default function SuperAdminDashboardPage() {
       }
     } catch {
       // ignore
+    }
+  };
+
+  const fetchGoogleConfig = async () => {
+    try {
+      const res = await fetch('/api/admin/google-config');
+      if (res.ok) {
+        const data = await res.json();
+        setGcalConfigured(Boolean(data.configured));
+        setGcalSource(data.source || 'none');
+        if (data.source === 'db') setGcalClientId(data.clientId || '');
+        setGcalRedirectUri(data.redirectUri || '');
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSaveGoogleConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingGcal(true);
+    try {
+      const res = await fetch('/api/admin/google-config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: gcalClientId,
+          clientSecret: gcalClientSecret,
+          redirectUri: gcalRedirectUri,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save Google OAuth config');
+      toast.success(data.message || 'Google Calendar OAuth configured');
+      setGcalClientSecret('');
+      setGcalModalOpen(false);
+      fetchGoogleConfig();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save Google OAuth config');
+    } finally {
+      setSavingGcal(false);
     }
   };
 
@@ -709,7 +759,21 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                fetchGoogleConfig();
+                setGcalModalOpen(true);
+              }}
+              className="rounded-2xl text-xs"
+              title="Configure Google OAuth for 1-click user Calendar Sync"
+            >
+              <CalendarClock className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+              Google Calendar Setup
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -2078,6 +2142,91 @@ export default function SuperAdminDashboardPage() {
               >
                 {savingProfile ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
                 Save Photo &amp; Profile
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Google Calendar Platform OAuth Setup Modal */}
+      <Dialog open={gcalModalOpen} onOpenChange={setGcalModalOpen}>
+        <DialogContent className="max-w-lg rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Google Calendar OAuth Setup (1-Click Sync)</DialogTitle>
+            <DialogDescription>
+              Set these Google Cloud OAuth credentials once so every studio user can connect their Google Calendar with a single click.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveGoogleConfig} className="space-y-3.5 pt-1">
+            <div className="p-3 rounded-xl bg-gray-50 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-800 dark:text-neutral-200">
+                  Authorized Redirect URI (Add in Google Cloud Console)
+                </span>
+                {gcalRedirectUri && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(gcalRedirectUri);
+                      toast.success('Redirect URI copied');
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Copy</span>
+                  </button>
+                )}
+              </div>
+              <code className="block text-[11px] font-mono text-gray-700 dark:text-neutral-300 break-all">
+                {gcalRedirectUri || 'https://<your-domain>/api/integrations/google/callback'}
+              </code>
+            </div>
+
+            {gcalSource === 'env' && (
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300">
+                Currently loaded from environment variables (`GOOGLE_CLIENT_ID`). Saving below overrides/adds DB fallback only when env vars are unset.
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label>Google Client ID *</Label>
+              <Input
+                value={gcalClientId}
+                onChange={(e) => setGcalClientId(e.target.value)}
+                placeholder="xxxxxx.apps.googleusercontent.com"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>
+                Google Client Secret {gcalConfigured && gcalSource === 'db' ? '(Leave blank to keep saved)' : '*'}
+              </Label>
+              <Input
+                type="password"
+                value={gcalClientSecret}
+                onChange={(e) => setGcalClientSecret(e.target.value)}
+                placeholder="GOCSPX-..."
+                required={!gcalConfigured || gcalSource !== 'db'}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setGcalModalOpen(false)}
+                className="rounded-2xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingGcal}
+                className="rounded-2xl bg-[#111827] text-white dark:bg-white dark:text-[#111827]"
+              >
+                {savingGcal ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                Save OAuth Credentials
               </Button>
             </DialogFooter>
           </form>

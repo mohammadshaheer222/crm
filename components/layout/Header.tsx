@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { Menu, Bell, Clock, LogOut, Sun, Moon, ChevronDown, CalendarClock, Volume2, VolumeX } from 'lucide-react';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
+import { GoogleCalendarConnectControl } from '@/components/calendar/GoogleCalendarConnectControl';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { getInitials, timeAgo } from '@/lib/utils';
@@ -145,8 +146,12 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
           </button>
         </div>
 
-        {/* Right: Notifications & Profile Menu */}
+        {/* Right: Google Calendar Connect, Notifications & Profile Menu */}
         <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="hidden sm:block">
+            <GoogleCalendarConnectControl variant="compact" returnTo="/calendar" />
+          </div>
+
           {/* Functional Notification Bell with Dropdown */}
           <DropdownMenu
             onOpenChange={(open) => {
