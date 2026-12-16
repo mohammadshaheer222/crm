@@ -460,7 +460,7 @@ export default function LeadSettingsPage() {
               placeholder="e.g. Drone Cinematography"
               value={newReqInput}
               onChange={(e) => setNewReqInput(e.target.value)}
-              className="h-9 text-xs w-48 sm:w-60 rounded-2xl"
+              className="w-48 sm:w-60"
             />
             <Button
               type="submit"
@@ -525,7 +525,6 @@ export default function LeadSettingsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="h-9 text-sm rounded-2xl"
                 />
               </div>
 
@@ -586,7 +585,7 @@ export default function LeadSettingsPage() {
                   value={whatsappMessage}
                   onChange={(e) => setWhatsappMessage(e.target.value)}
                   placeholder="e.g. Hello {name}! 👋 Thank you for choosing our studio for your wedding on {date}..."
-                  className="text-xs sm:text-sm font-sans resize-none leading-relaxed rounded-2xl"
+                  className="font-sans resize-none leading-relaxed"
                 />
                 <p className="text-[10px] text-gray-400 font-medium">
                   When opening WhatsApp for a lead in this stage, this message is automatically prefilled.

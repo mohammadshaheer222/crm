@@ -44,6 +44,20 @@ export function formatDateTime(date: Date | string): string {
   }).format(new Date(date));
 }
 
+export function formatShortDate(date?: Date | string | null): string {
+  if (!date) return '';
+  try {
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return String(date);
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+    }).format(d);
+  } catch {
+    return String(date);
+  }
+}
+
 export function timeAgo(date: Date | string): string {
   const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
   if (seconds < 60) return 'just now';

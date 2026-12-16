@@ -52,6 +52,11 @@ export interface ICrewAssignment {
   payout?: number;
 }
 
+export interface IEventProgram {
+  date: string;
+  program?: string;
+}
+
 export interface IClient extends Document {
   clientId: string;
   name?: string;
@@ -61,6 +66,7 @@ export interface IClient extends Document {
   avatarUrl?: string;
   date?: string;
   dates?: string[];
+  eventPrograms?: IEventProgram[];
   district?: string;
   location?: string;
   requirements?: string[];
@@ -74,6 +80,7 @@ export interface IClient extends Document {
   followUpDate?: string;
   followUpTime?: string;
   followUpReason?: string;
+  notepadContent?: string;
   movedToSettled?: boolean;
   notes: mongoose.Types.DocumentArray<INote & Document>;
   status: mongoose.Types.ObjectId;
@@ -111,6 +118,12 @@ const ClientSchema = new Schema<IClient>(
     avatarUrl: { type: String, trim: true },
     date: { type: String, trim: true },
     dates: [{ type: String, trim: true }],
+    eventPrograms: [
+      {
+        date: { type: String, required: true, trim: true },
+        program: { type: String, trim: true, default: '' },
+      },
+    ],
     district: { type: String, trim: true },
     location: { type: String, trim: true },
     requirements: [{ type: String, trim: true }],
@@ -171,6 +184,7 @@ const ClientSchema = new Schema<IClient>(
     followUpDate: { type: String, trim: true },
     followUpTime: { type: String, trim: true },
     followUpReason: { type: String, trim: true },
+    notepadContent: { type: String },
     movedToSettled: { type: Boolean, default: false },
     status: { type: Schema.Types.ObjectId, ref: 'Status', required: true },
     statusHistory: [StatusHistorySchema],
@@ -197,6 +211,7 @@ if (
     !mongoose.models.Client.schema.path('followUpDate') ||
     !mongoose.models.Client.schema.path('followUpTime') ||
     !mongoose.models.Client.schema.path('followUpReason') ||
+    !mongoose.models.Client.schema.path('notepadContent') ||
     !mongoose.models.Client.schema.path('movedToSettled'))
 ) {
   delete mongoose.models.Client;

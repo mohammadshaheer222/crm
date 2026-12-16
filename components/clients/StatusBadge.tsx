@@ -13,7 +13,7 @@ import {
 interface StatusBadgeProps {
   status: { _id?: string; name: string; color?: string } | Status | string | undefined;
   size?: 'sm' | 'md';
-  variant?: 'tag' | 'pill';
+  variant?: 'tag' | 'pill' | 'subtle';
   showDot?: boolean;
   statuses?: Status[];
   onStatusChange?: (newStatus: Status) => void;
@@ -42,14 +42,22 @@ export function StatusBadge({
   const name = typeof status === 'object' ? status.name : status;
   const color = typeof status === 'object' && status.color ? status.color : '#6366f1';
 
-  const customStyle = {
-    backgroundColor: `${color}18`,
-    color: color,
-    borderColor: `${color}30`,
-  };
+  const customStyle =
+    variant === 'subtle'
+      ? undefined
+      : {
+          backgroundColor: `${color}18`,
+          color: color,
+          borderColor: `${color}30`,
+        };
 
-  const shapeClass = variant === 'pill' ? 'rounded-full' : 'rounded-[10px]';
-  const sizeClass = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs';
+  const subtleClass =
+    variant === 'subtle'
+      ? 'bg-gray-50 dark:bg-[#1a1d24] text-gray-800 dark:text-neutral-200 border-gray-200/80 dark:border-neutral-800 hover:bg-gray-100 dark:hover:bg-[#20242d]'
+      : '';
+
+  const shapeClass = variant === 'pill' ? 'rounded-full' : 'rounded-[8px]';
+  const sizeClass = size === 'sm' ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-1.5 text-xs';
   const widthClass = fullWidth ? 'w-full justify-between' : '';
 
   if (statuses && statuses.length > 0 && onStatusChange && !disabled) {
@@ -61,7 +69,7 @@ export function StatusBadge({
             onClick={(e) => {
               e.stopPropagation();
             }}
-            className={`inline-flex items-center font-semibold border transition-all cursor-pointer hover:opacity-90 active:scale-[0.99] select-none ${widthClass} ${shapeClass} ${sizeClass}`}
+            className={`inline-flex items-center font-semibold border transition-all cursor-pointer hover:opacity-90 active:scale-[0.99] select-none ${subtleClass} ${widthClass} ${shapeClass} ${sizeClass}`}
             style={customStyle}
             title="Click to change status"
           >
@@ -126,7 +134,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center font-semibold border transition-colors ${widthClass} ${shapeClass} ${sizeClass}`}
+      className={`inline-flex items-center font-semibold border transition-colors ${subtleClass} ${widthClass} ${shapeClass} ${sizeClass}`}
       style={customStyle}
     >
       {showDot && (

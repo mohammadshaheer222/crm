@@ -139,7 +139,7 @@ function AdminLoginForm() {
                   placeholder="Platform Admin"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="pl-9 rounded-2xl"
+                  className="pl-9"
                   required
                 />
               </div>

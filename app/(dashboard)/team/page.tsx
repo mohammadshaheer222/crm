@@ -633,7 +633,7 @@ export default function TeamPage() {
                   placeholder="Enter at least 4 characters..."
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="pl-9 text-xs rounded-2xl"
+                  className="pl-9"
                   required
                   autoFocus
                 />

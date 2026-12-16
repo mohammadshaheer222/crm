@@ -10,7 +10,6 @@ import {
   NotebookPen,
   BookOpen,
   Users,
-  History,
   MapPin,
   Settings,
   ChevronDown,
@@ -37,9 +36,7 @@ export const navItems = [
   { label: 'Notepad', href: '/notepad', icon: NotebookPen, description: 'Quick scratchpad and call notes' },
   { label: 'Packages', href: '/packages', icon: BookOpen, description: 'Proposals and package pricing' },
   { label: 'Team', href: '/team', icon: Users, description: 'Team members and accounts' },
-  { label: 'Activity', href: '/activity', icon: History, description: 'Recent updates and timeline' },
   { label: 'Locations', href: '/map', icon: MapPin, description: 'Regional hubs and venue tracker' },
-  { label: 'Settings', href: '/settings', icon: Settings, description: 'Business and privacy settings' },
 ];
 
 interface SidebarProps {
@@ -101,12 +98,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const isConfirmedLostActive = pathname.startsWith('/confirmed-lost');
   const isWorkspaceRoute =
     pathname.startsWith('/notepad') ||
-    pathname.startsWith('/map') ||
-    pathname.startsWith('/team') ||
-    pathname.startsWith('/activity') ||
-    pathname.startsWith('/settings');
+    pathname.startsWith('/team');
 
-  const primaryHrefs = new Set(['/', '/clients', '/calendar', '/packages']);
+  const primaryHrefs = new Set(['/', '/clients', '/calendar', '/packages', '/map']);
   const primaryItems = visibleNavItems.filter((item) => primaryHrefs.has(item.href));
   const workspaceItems = visibleNavItems.filter(
     (item) =>

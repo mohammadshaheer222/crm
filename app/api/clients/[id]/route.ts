@@ -81,6 +81,7 @@ export async function PATCH(
       phone,
       date,
       dates,
+      eventPrograms,
       district,
       location,
       requirements,
@@ -97,6 +98,7 @@ export async function PATCH(
       followUpDate,
       followUpTime,
       followUpReason,
+      notepadContent,
       movedToSettled,
     } = body;
 
@@ -107,6 +109,17 @@ export async function PATCH(
     if (phone !== undefined) client.phone = typeof phone === 'string' ? phone.trim() : phone;
     if (date !== undefined) client.date = date;
     if (dates !== undefined) client.dates = dates;
+    if (eventPrograms !== undefined && Array.isArray(eventPrograms)) {
+      const cleanedEventPrograms = eventPrograms
+        .map((ep: { date?: string; program?: string }) => ({
+          date: typeof ep?.date === 'string' ? ep.date.trim() : '',
+          program: typeof ep?.program === 'string' ? ep.program.trim() : '',
+        }))
+        .filter((ep) => ep.date);
+      client.eventPrograms = cleanedEventPrograms;
+      client.dates = cleanedEventPrograms.map((ep) => ep.date);
+      client.date = cleanedEventPrograms[0]?.date || '';
+    }
     if (district !== undefined) client.district = district;
     if (location !== undefined) client.location = location;
     if (requirements !== undefined) client.requirements = requirements;
@@ -121,6 +134,7 @@ export async function PATCH(
     if (followUpDate !== undefined) client.followUpDate = followUpDate;
     if (followUpTime !== undefined) client.followUpTime = followUpTime;
     if (followUpReason !== undefined) client.followUpReason = typeof followUpReason === 'string' ? followUpReason.trim() : followUpReason;
+    if (notepadContent !== undefined) client.notepadContent = typeof notepadContent === 'string' ? notepadContent : '';
     if (movedToSettled !== undefined) client.movedToSettled = Boolean(movedToSettled);
 
     if (installments !== undefined) {
@@ -172,7 +186,7 @@ export async function PATCH(
 
         if (newStatus._id.toString() !== currentStatusStr) {
           client.status = newStatus._id as mongoose.Types.ObjectId;
-          if (!/^(booked|confirmed|lost)$/i.test(newStatus.name.trim())) {
+          if (!/\b(booked|confirmed|lost)\b/i.test(newStatus.name.trim())) {
             client.movedToSettled = false;
           }
 

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Camera, BookOpen, History, Settings, CalendarDays, NotebookPen, MapPin } from 'lucide-react';
+import { LayoutDashboard, Camera, BookOpen, CalendarDays, NotebookPen, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -12,8 +12,6 @@ const tabs = [
   { label: 'Calendar', href: '/calendar', icon: CalendarDays },
   { label: 'Notepad', href: '/notepad', icon: NotebookPen },
   { label: 'Packages', href: '/packages', icon: BookOpen },
-  { label: 'Activity', href: '/activity', icon: History },
-  { label: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export default function MobileNav() {

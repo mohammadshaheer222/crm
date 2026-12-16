@@ -35,8 +35,10 @@ import {
   Users,
   Camera,
   BookOpen,
+  Plus,
 } from 'lucide-react';
 import { Client, Status, Activity } from '@/types';
+import { DatePicker } from '@/components/ui/date-picker';
 import { useAuth } from '@/hooks/useAuth';
 import { NoteItem } from '@/components/clients/NoteItem';
 import { DeliverableTracker } from '@/components/clients/DeliverableTracker';
@@ -108,7 +110,9 @@ export function ClientDetailsView({
   const [savingEdit, setSavingEdit] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
-  const [dateInput, setDateInput] = useState('');
+  const [eventProgramsInput, setEventProgramsInput] = useState<Array<{ date: string; program: string }>>([
+    { date: '', program: '' },
+  ]);
   const [districtInput, setDistrictInput] = useState('');
   const [locationInput, setLocationInput] = useState('');
   const [priceInput, setPriceInput] = useState('');
@@ -148,10 +152,24 @@ export function ClientDetailsView({
       const clientData = await clientRes.json();
       const statusData = await statusesRes.json();
 
+      const getEventList = (c: Client): Array<{ date: string; program: string }> => {
+        if (Array.isArray(c.eventPrograms) && c.eventPrograms.length > 0) {
+          return c.eventPrograms.map((ep) => ({
+            date: ep.date || '',
+            program: ep.program || '',
+          }));
+        }
+        if (Array.isArray(c.dates) && c.dates.length > 0) {
+          return c.dates.map((d) => ({ date: d || '', program: '' }));
+        }
+        if (c.date) return [{ date: c.date, program: '' }];
+        return [{ date: '', program: '' }];
+      };
+
       setClient(clientData.data);
       setNameInput(clientData.data.name || '');
       setPhoneInput(clientData.data.phone || '');
-      setDateInput(clientData.data.date || '');
+      setEventProgramsInput(getEventList(clientData.data));
       setDistrictInput(clientData.data.district || '');
       setLocationInput(clientData.data.location || '');
       setPriceInput(String(clientData.data.workPrice || 0));
@@ -201,6 +219,15 @@ export function ClientDetailsView({
     if (a > 0 && p > 0 && a >= p) st = 'fully-paid';
     else if (a > 0) st = 'advance-received';
 
+    const cleanedEvents = eventProgramsInput
+      .map((ep) => ({ date: ep.date.trim(), program: ep.program.trim() }))
+      .filter((ep) => Boolean(ep.date));
+    if (cleanedEvents.length === 0) {
+      toast.error('At least one event date is required');
+      setSavingEdit(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/clients/${id}`, {
         method: 'PATCH',
@@ -208,7 +235,9 @@ export function ClientDetailsView({
         body: JSON.stringify({
           name: nameInput.trim(),
           phone: phoneInput.trim(),
-          date: dateInput.trim(),
+          date: cleanedEvents[0].date,
+          dates: cleanedEvents.map((ep) => ep.date),
+          eventPrograms: cleanedEvents,
           district: districtInput.trim() || undefined,
           location: locationInput.trim() || undefined,
           workPrice: p,
@@ -463,6 +492,30 @@ export function ClientDetailsView({
     }
   }
 
+  const openEditModal = () => {
+    setNameInput(client.name || '');
+    setPhoneInput(client.phone || '');
+    if (Array.isArray(client.eventPrograms) && client.eventPrograms.length > 0) {
+      setEventProgramsInput(
+        client.eventPrograms.map((ep) => ({
+          date: ep.date || '',
+          program: ep.program || '',
+        }))
+      );
+    } else if (Array.isArray(client.dates) && client.dates.length > 0) {
+      setEventProgramsInput(client.dates.map((d) => ({ date: d || '', program: '' })));
+    } else if (client.date) {
+      setEventProgramsInput([{ date: client.date, program: '' }]);
+    } else {
+      setEventProgramsInput([{ date: '', program: '' }]);
+    }
+    setDistrictInput(client.district || '');
+    setLocationInput(client.location || '');
+    setPriceInput(String(client.workPrice || 0));
+    setAdvanceInput(String(client.advancePaid || 0));
+    setEditModalOpen(true);
+  };
+
   return (
     <div className={`w-full max-w-full overflow-x-hidden min-w-0 space-y-5 font-sans ${isDrawer ? 'pb-6' : 'pb-16'}`}>
       {/* 1. Header Toolbar (Mobile-first, clean, intuitive UX) */}
@@ -591,16 +644,7 @@ export function ClientDetailsView({
           <Button
             type="button"
             size="sm"
-            onClick={() => {
-              setNameInput(client.name || '');
-              setPhoneInput(client.phone || '');
-              setDateInput(client.date || '');
-              setDistrictInput(client.district || '');
-              setLocationInput(client.location || '');
-              setPriceInput(String(client.workPrice || 0));
-              setAdvanceInput(String(client.advancePaid || 0));
-              setEditModalOpen(true);
-            }}
+            onClick={openEditModal}
             className="h-10 px-3 sm:px-4 rounded-2xl text-xs font-bold gap-1.5 bg-[var(--primary)] hover:opacity-90 text-white shadow-xs flex-1 sm:flex-initial cursor-pointer"
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" />
@@ -650,16 +694,7 @@ export function ClientDetailsView({
         {/* Card 1: Shoot Date & Venue */}
         {/* Card 1: Shoot Date */}
         <div
-          onClick={() => {
-            setNameInput(client.name || '');
-            setPhoneInput(client.phone || '');
-            setDateInput(client.date || '');
-            setDistrictInput(client.district || '');
-            setLocationInput(client.location || '');
-            setPriceInput(String(client.workPrice || 0));
-            setAdvanceInput(String(client.advancePaid || 0));
-            setEditModalOpen(true);
-          }}
+          onClick={openEditModal}
           className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
           title="Click to edit shoot date & venue"
         >
@@ -675,10 +710,26 @@ export function ClientDetailsView({
             </div>
           </div>
           <div>
-            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Shoot Date</p>
+            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Event Date</p>
             <p className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white mt-1 tracking-tight">
               {client.date ? formatDate(client.date) : <span className="text-gray-400 font-normal italic text-base">Date not set</span>}
             </p>
+            {client.eventPrograms && client.eventPrograms.length > 0 ? (
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {client.eventPrograms.map((ep, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200"
+                  >
+                    {client.eventPrograms!.length > 1 ? `${formatDate(ep.date)}${ep.program ? ` • ${ep.program}` : ''}` : ep.program || 'Event Scheduled'}
+                  </span>
+                ))}
+              </div>
+            ) : client.dates && client.dates.length > 1 ? (
+              <p className="text-[11px] font-semibold text-gray-500 mt-1">
+                +{client.dates.length - 1} more day{client.dates.length - 1 > 1 ? 's' : ''}
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-neutral-400 pt-2 border-t border-gray-100 dark:border-neutral-800 truncate">
             <MapPin className="w-3.5 h-3.5 text-[#111827] dark:text-white shrink-0" />
@@ -691,16 +742,7 @@ export function ClientDetailsView({
 
         {/* Card 2: Contact Phone */}
         <div
-          onClick={() => {
-            setNameInput(client.name || '');
-            setPhoneInput(client.phone || '');
-            setDateInput(client.date || '');
-            setDistrictInput(client.district || '');
-            setLocationInput(client.location || '');
-            setPriceInput(String(client.workPrice || 0));
-            setAdvanceInput(String(client.advancePaid || 0));
-            setEditModalOpen(true);
-          }}
+          onClick={openEditModal}
           className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
           title="Click to edit phone number"
         >
@@ -730,16 +772,7 @@ export function ClientDetailsView({
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setNameInput(client.name || '');
-                  setPhoneInput(client.phone || '');
-                  setDateInput(client.date || '');
-                  setDistrictInput(client.district || '');
-                  setLocationInput(client.location || '');
-                  setPriceInput(String(client.workPrice || 0));
-                  setAdvanceInput(String(client.advancePaid || 0));
-                  setEditModalOpen(true);
-                }}
+                onClick={openEditModal}
                 className="p-1.5 rounded-xl bg-gray-50 dark:bg-neutral-800 text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors cursor-pointer"
                 title="Edit phone number"
               >
@@ -760,16 +793,7 @@ export function ClientDetailsView({
 
         {/* Card 3: Confirmed Price */}
         <div
-          onClick={() => {
-            setNameInput(client.name || '');
-            setPhoneInput(client.phone || '');
-            setDateInput(client.date || '');
-            setDistrictInput(client.district || '');
-            setLocationInput(client.location || '');
-            setPriceInput(String(client.workPrice || 0));
-            setAdvanceInput(String(client.advancePaid || 0));
-            setEditModalOpen(true);
-          }}
+          onClick={openEditModal}
           className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
           title="Click to edit agreed shoot rate"
         >
@@ -801,16 +825,7 @@ export function ClientDetailsView({
 
         {/* Card 4: Advance & Balance */}
         <div
-          onClick={() => {
-            setNameInput(client.name || '');
-            setPhoneInput(client.phone || '');
-            setDateInput(client.date || '');
-            setDistrictInput(client.district || '');
-            setLocationInput(client.location || '');
-            setPriceInput(String(client.workPrice || 0));
-            setAdvanceInput(String(client.advancePaid || 0));
-            setEditModalOpen(true);
-          }}
+          onClick={openEditModal}
           className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border border-transparent hover:border-gray-200 dark:hover:border-neutral-700 flex flex-col justify-between space-y-4 cursor-pointer group transition-all"
           title="Click to edit advance paid & balance"
         >
@@ -1022,7 +1037,7 @@ export function ClientDetailsView({
                 rows={3}
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
-                className="text-xs sm:text-sm font-sans rounded-2xl"
+                className="font-sans"
               />
               <div className="flex justify-end">
                 <Button
@@ -1119,7 +1134,7 @@ export function ClientDetailsView({
                   value={packageInput}
                   onChange={(e) => setPackageInput(e.target.value)}
                   placeholder="e.g. Traditional & Candid Photography, 2 Cinematographers, 1 Drone Pilot, 4K Wedding Teaser (60s), Extended Film (30min), Luxury Album 40 sheets..."
-                  className="text-xs sm:text-sm font-mono leading-relaxed rounded-2xl"
+                  className="font-mono leading-relaxed"
                 />
                 <div className="flex justify-end gap-2">
                   <Button
@@ -1238,46 +1253,90 @@ export function ClientDetailsView({
           </DialogHeader>
 
           <form onSubmit={handleSaveAllDetails} className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Client / Couple Name</label>
-              <Input
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder="e.g. Rahul & Sneha"
-                className="h-9 text-xs rounded-2xl"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Primary Phone</label>
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Client / Couple Name</label>
+                <Input
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder="e.g. Rahul & Sneha"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Primary Phone</label>
                 <Input
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   placeholder="Phone number..."
-                  className="h-9 text-xs font-mono rounded-2xl"
+                  className="font-mono"
                 />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">
-                  Event Date <span className="text-red-500">*</span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200">
+                  Event Date &amp; Program <span className="text-red-500">*</span>
                 </label>
-                <Input
-                  type="date"
-                  required
-                  value={dateInput}
-                  onChange={(e) => setDateInput(e.target.value)}
-                  className="h-9 text-xs rounded-2xl"
-                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEventProgramsInput((prev) => [...prev, { date: '', program: '' }])
+                  }
+                  className="text-[11px] font-semibold text-[#111827] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Day</span>
+                </button>
+              </div>
+              <div className="space-y-2">
+                {eventProgramsInput.map((ep, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center"
+                  >
+                    <DatePicker
+                      value={ep.date}
+                      onChange={(val) =>
+                        setEventProgramsInput((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, date: val } : item))
+                        )
+                      }
+                      placeholder="Pick event date"
+                    />
+                    <Input
+                      value={ep.program}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEventProgramsInput((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, program: val } : item))
+                        );
+                      }}
+                      placeholder="Program (e.g. Wedding, Haldi)"
+                    />
+                    {eventProgramsInput.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEventProgramsInput((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="h-9 w-9 rounded-[8px] border border-gray-200 dark:border-neutral-700 text-gray-400 hover:text-red-500 flex items-center justify-center cursor-pointer"
+                        title="Remove day"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">District (Kerala)</label>
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">District (Kerala)</label>
                 <Select value={districtInput} onValueChange={setDistrictInput}>
-                  <SelectTrigger className="h-9 text-xs rounded-2xl">
+                  <SelectTrigger>
                     <SelectValue placeholder="Select District" />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl max-h-48">
@@ -1290,35 +1349,34 @@ export function ClientDetailsView({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Venue / Location</label>
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Venue / Location</label>
                 <Input
                   value={locationInput}
                   onChange={(e) => setLocationInput(e.target.value)}
                   placeholder="e.g. Lulu Grand Hall"
-                  className="h-9 text-xs rounded-2xl"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Confirmed Price (₹)</label>
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Confirmed Price (₹)</label>
                 <Input
                   type="number"
                   value={priceInput}
                   onChange={(e) => setPriceInput(e.target.value)}
                   placeholder="0"
-                  className="h-9 text-xs font-mono font-bold rounded-2xl"
+                  className="font-mono font-bold"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Advance Paid (₹)</label>
+                <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Advance Paid (₹)</label>
                 <Input
                   type="number"
                   value={advanceInput}
                   onChange={(e) => setAdvanceInput(e.target.value)}
                   placeholder="0"
-                  className="h-9 text-xs font-mono rounded-2xl"
+                  className="font-mono"
                 />
               </div>
             </div>

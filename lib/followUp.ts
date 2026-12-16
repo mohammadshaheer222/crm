@@ -57,3 +57,38 @@ export function formatFollowUpDateTime(date?: string, time?: string): string {
   }
   return datePart;
 }
+
+/**
+ * Compact follow-up string like "17 Dec, 11:00 am"
+ */
+export function formatFollowUpCompact(date?: string, time?: string): string {
+  if (!date || !date.trim()) return '';
+  const ts = getFollowUpTimestamp(date, time);
+  if (ts === null) return date;
+  const d = new Date(ts);
+  const day = d.getDate();
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short' }).format(d);
+  const hasTime = date.includes('T') || (time && time.trim());
+  if (!hasTime) return `${day} ${month}`;
+  const timePart = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+    .format(d)
+    .toLowerCase();
+  return `${day} ${month}, ${timePart}`;
+}
+
+export function isFollowUpToday(client: Pick<Client, 'followUpDate' | 'followUpTime'>): boolean {
+  const ts = getFollowUpTimestamp(client.followUpDate, client.followUpTime);
+  if (ts === null) return false;
+  const d = new Date(ts);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+

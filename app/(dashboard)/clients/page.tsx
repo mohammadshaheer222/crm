@@ -78,7 +78,7 @@ export default function ClientsPage() {
     page: viewMode === 'kanban' || viewMode === 'map' ? 1 : page,
     limit,
     archived: showArchived,
-    scope: showArchived ? undefined : 'pipeline',
+    scope: showArchived || viewMode === 'table' ? undefined : 'pipeline',
   });
 
   const loading = (clientsLoading || statusesLoading) && clients.length === 0;

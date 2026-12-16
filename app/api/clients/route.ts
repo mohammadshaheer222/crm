@@ -20,6 +20,14 @@ const createClientSchema = z.object({
   source: z.string().optional(),
   date: z.string().optional(),
   dates: z.array(z.string()).optional(),
+  eventPrograms: z
+    .array(
+      z.object({
+        date: z.string(),
+        program: z.string().optional(),
+      })
+    )
+    .optional(),
   district: z.string().optional(),
   location: z.string().optional(),
   requirements: z.array(z.string()).optional(),
@@ -60,7 +68,7 @@ export async function GET(request: NextRequest) {
     if (cached) {
       return NextResponse.json(cached, {
         headers: {
-          'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+          'Cache-Control': 'no-store',
           'X-Cache': 'HIT',
         },
       });
@@ -84,7 +92,7 @@ export async function GET(request: NextRequest) {
     } else if (scope === 'pipeline' || scope === 'confirmed-lost') {
       const settledStatuses = await Status.find({
         tenantId,
-        name: { $regex: /^(booked|confirmed|lost)$/i },
+        name: { $regex: /\b(booked|confirmed|lost)\b/i },
       })
         .select('_id')
         .lean();
@@ -94,10 +102,6 @@ export async function GET(request: NextRequest) {
       if (scope === 'confirmed-lost') {
         if (settledIds.length > 0) {
           query.status = { $in: settledIds };
-          query.$or = [
-            { updatedAt: { $lt: sevenDaysAgo } },
-            { movedToSettled: true },
-          ];
         } else {
           query._id = { $in: [] };
         }
@@ -144,6 +148,7 @@ export async function GET(request: NextRequest) {
         { district: { $regex: escapedSearch, $options: 'i' } },
         { location: { $regex: escapedSearch, $options: 'i' } },
         { requirements: { $in: [new RegExp(escapedSearch, 'i')] } },
+        { 'eventPrograms.program': { $regex: escapedSearch, $options: 'i' } },
         { 'notes.content': { $regex: escapedSearch, $options: 'i' } },
       ];
     }
@@ -214,7 +219,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(responsePayload, {
       headers: {
-        'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+        'Cache-Control': 'no-store',
         'X-Cache': 'MISS',
       },
     });
@@ -246,6 +251,7 @@ export async function POST(request: NextRequest) {
       source: leadSource,
       date,
       dates,
+      eventPrograms,
       district,
       location,
       requirements,
@@ -315,11 +321,28 @@ export async function POST(request: NextRequest) {
         ]
       : [];
 
-    const effectiveDates = Array.isArray(dates) && dates.length > 0
-      ? dates
-      : date?.trim()
-      ? [date.trim()]
+    const cleanedEventPrograms = Array.isArray(eventPrograms)
+      ? eventPrograms
+          .map((ep) => ({
+            date: (ep.date || '').trim(),
+            program: (ep.program || '').trim(),
+          }))
+          .filter((ep) => ep.date)
       : [];
+
+    const effectiveDates =
+      cleanedEventPrograms.length > 0
+        ? cleanedEventPrograms.map((ep) => ep.date)
+        : Array.isArray(dates) && dates.length > 0
+        ? dates
+        : date?.trim()
+        ? [date.trim()]
+        : [];
+
+    const finalEventPrograms =
+      cleanedEventPrograms.length > 0
+        ? cleanedEventPrograms
+        : effectiveDates.map((d) => ({ date: d, program: '' }));
 
     const client = await Client.create({
       clientId,
@@ -329,6 +352,7 @@ export async function POST(request: NextRequest) {
       source: leadSource?.trim() || undefined,
       date: effectiveDates[0] || date?.trim() || undefined,
       dates: effectiveDates,
+      eventPrograms: finalEventPrograms,
       district: district?.trim() || undefined,
       location: location?.trim() || undefined,
       requirements: Array.isArray(requirements) ? requirements : [],

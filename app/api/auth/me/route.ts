@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
     if (mongoose.Types.ObjectId.isValid(user.userId)) {
       await connectDB();
-      const dbUser = await User.findById(user.userId).select('-passwordHash').lean();
+      const dbUser = await User.findById(user.userId).select('-passwordHash -plainPassword').lean();
       if (dbUser) {
         if (dbUser.isActive === false) {
           const response = NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

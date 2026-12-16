@@ -16,6 +16,7 @@ import {
 import { Client, PaymentInstallment } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { formatDate } from '@/lib/utils';
@@ -441,19 +442,19 @@ export function InvoiceModal({
                 </div>
                 <div>
                   <label className="text-[10px] font-semibold text-gray-500">Document Date</label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={invoiceDate}
-                    onChange={(e) => setInvoiceDate(e.target.value)}
+                    onChange={setInvoiceDate}
+                    placeholder="Document date"
                     className="h-8 text-xs mt-0.5"
                   />
                 </div>
                 <div>
                   <label className="text-[10px] font-semibold text-gray-500">Event Date</label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={eventDate}
-                    onChange={(e) => setEventDate(e.target.value)}
+                    onChange={setEventDate}
+                    placeholder="Event date"
                     className="h-8 text-xs mt-0.5"
                   />
                 </div>

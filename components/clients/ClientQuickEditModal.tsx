@@ -11,9 +11,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Client, Status } from '@/types';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { notifyStageChange } from '@/lib/sound';
 import { formatDate } from '@/lib/utils';
 import { ALL_DISTRICT_OPTIONS } from '@/lib/geoTracking';
 
@@ -48,7 +50,9 @@ export function ClientQuickEditModal({
 }: ClientQuickEditModalProps) {
   const [value, setValue] = useState('');
   const [phoneVal, setPhoneVal] = useState('');
-  const [dateVal, setDateVal] = useState('');
+  const [eventDays, setEventDays] = useState<Array<{ date: string; program: string }>>([
+    { date: '', program: '' },
+  ]);
   const [district, setDistrict] = useState('');
   const [locationVal, setLocationVal] = useState('');
   const [selectedStatusId, setSelectedStatusId] = useState('');
@@ -57,11 +61,27 @@ export function ClientQuickEditModal({
   const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'advance-received' | 'partially-paid' | 'fully-paid'>('unpaid');
   const [loading, setLoading] = useState(false);
 
+  const initEventDays = (c: Client): Array<{ date: string; program: string }> => {
+    if (Array.isArray(c.eventPrograms) && c.eventPrograms.length > 0) {
+      return c.eventPrograms.map((ep) => ({
+        date: ep.date || '',
+        program: ep.program || '',
+      }));
+    }
+    if (Array.isArray(c.dates) && c.dates.length > 0) {
+      return c.dates.map((d) => ({ date: d || '', program: '' }));
+    }
+    if (c.date) {
+      return [{ date: c.date, program: '' }];
+    }
+    return [{ date: '', program: '' }];
+  };
+
   useEffect(() => {
     if (!client || !field) return;
     if (field === 'name') setValue(client.name || '');
     if (field === 'phone') setValue(client.phone || '');
-    if (field === 'date') setValue(client.date || '');
+    if (field === 'date') setEventDays(initEventDays(client));
     if (field === 'status') {
       const currentId = typeof client.status === 'object' ? client.status._id : client.status;
       setSelectedStatusId(currentId || '');
@@ -78,7 +98,7 @@ export function ClientQuickEditModal({
     if (field === 'all') {
       setValue(client.name || '');
       setPhoneVal(client.phone || '');
-      setDateVal(client.date || '');
+      setEventDays(initEventDays(client));
       setDistrict(client.district || '');
       setLocationVal(client.location || '');
       setWorkPrice(String(client.workPrice || 0));
@@ -95,12 +115,17 @@ export function ClientQuickEditModal({
     if (field === 'name') body.name = value.trim();
     if (field === 'phone') body.phone = value.trim();
     if (field === 'date') {
-      if (!value.trim()) {
+      const cleaned = eventDays
+        .map((ep) => ({ date: ep.date.trim(), program: ep.program.trim() }))
+        .filter((ep) => Boolean(ep.date));
+      if (cleaned.length === 0) {
         toast.error('Event date is required');
         setLoading(false);
         return;
       }
-      body.date = value;
+      body.date = cleaned[0].date;
+      body.dates = cleaned.map((ep) => ep.date);
+      body.eventPrograms = cleaned;
     }
     if (field === 'all') {
       if (!phoneVal.trim()) {
@@ -108,8 +133,11 @@ export function ClientQuickEditModal({
         setLoading(false);
         return;
       }
-      if (!dateVal.trim()) {
-        toast.error('Shoot date is required');
+      const cleaned = eventDays
+        .map((ep) => ({ date: ep.date.trim(), program: ep.program.trim() }))
+        .filter((ep) => Boolean(ep.date));
+      if (cleaned.length === 0) {
+        toast.error('Event date is required');
         setLoading(false);
         return;
       }
@@ -120,7 +148,9 @@ export function ClientQuickEditModal({
       else if (a > 0 && p > 0 && a < p && st === 'unpaid') st = 'advance-received';
       body.name = value.trim();
       body.phone = phoneVal.trim();
-      body.date = dateVal.trim();
+      body.date = cleaned[0].date;
+      body.dates = cleaned.map((ep) => ep.date);
+      body.eventPrograms = cleaned;
       body.district = district.trim() || undefined;
       body.location = locationVal.trim() || undefined;
       body.workPrice = p;
@@ -146,7 +176,12 @@ export function ClientQuickEditModal({
       });
       if (!res.ok) throw new Error('Update failed');
       const { data } = await res.json();
-      toast.success(`${FIELD_LABEL[field]} updated`);
+      if (field === 'status') {
+        const st = statuses.find((s) => s._id === selectedStatusId);
+        notifyStageChange(client.name || client.phone, st?.name || 'Updated');
+      } else {
+        toast.success(`${FIELD_LABEL[field]} updated`);
+      }
       onSuccess(data);
       onOpenChange(false);
     } catch {
@@ -177,7 +212,6 @@ export function ClientQuickEditModal({
               onChange={(e) => setValue(e.target.value)}
               placeholder="Client name"
               onKeyDown={(e) => e.key === 'Enter' && !loading && handleSave()}
-              className="h-10 text-sm"
             />
           )}
 
@@ -190,23 +224,57 @@ export function ClientQuickEditModal({
               onChange={(e) => setValue(e.target.value)}
               placeholder="+1 555 0123"
               onKeyDown={(e) => e.key === 'Enter' && !loading && handleSave()}
-              className="h-10 text-sm font-mono"
+              className="font-mono"
             />
           )}
 
-          {/* DATE */}
+          {/* DATE & PROGRAM */}
           {field === 'date' && (
-            <div className="space-y-2">
-              <Input
-                autoFocus
-                type="date"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="h-10 text-sm"
-              />
-              {value && (
-                <p className="text-xs text-[#111827] font-medium">{formatDate(value)}</p>
-              )}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-700">Event Date &amp; Program</Label>
+                <button
+                  type="button"
+                  onClick={() => setEventDays((prev) => [...prev, { date: '', program: '' }])}
+                  className="text-[11px] font-semibold text-[#111827] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Day</span>
+                </button>
+              </div>
+              {eventDays.map((ep, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                  <DatePicker
+                    value={ep.date}
+                    onChange={(val) =>
+                      setEventDays((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, date: val } : item))
+                      )
+                    }
+                    placeholder="Pick event date"
+                  />
+                  <Input
+                    value={ep.program}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEventDays((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, program: val } : item))
+                      );
+                    }}
+                    placeholder="Program (e.g. Wedding, Haldi)"
+                  />
+                  {eventDays.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setEventDays((prev) => prev.filter((_, i) => i !== idx))}
+                      className="h-9 w-9 rounded-[8px] border border-gray-200 dark:border-neutral-700 text-gray-400 hover:text-red-500 flex items-center justify-center cursor-pointer"
+                      title="Remove day"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -214,24 +282,24 @@ export function ClientQuickEditModal({
           {field === 'price' && (
             <div className="space-y-3">
               <div>
-                <Label className="text-xs font-medium text-gray-700">Confirmed Work Price (₹)</Label>
+                <Label>Confirmed Work Price (₹)</Label>
                 <div className="relative mt-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">₹</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">₹</span>
                   <Input
                     autoFocus
                     type="number"
                     value={workPrice}
                     onChange={(e) => setWorkPrice(e.target.value)}
                     placeholder="Total amount"
-                    className="pl-7 h-10 text-sm font-semibold"
+                    className="pl-7 font-semibold"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-gray-700">Advance Received (₹)</Label>
+                <Label>Advance Received (₹)</Label>
                 <div className="relative mt-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">₹</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">₹</span>
                   <Input
                     type="number"
                     value={advancePaid}
@@ -246,7 +314,7 @@ export function ClientQuickEditModal({
                       }
                     }}
                     placeholder="Advance paid"
-                    className="pl-7 h-10 text-sm font-semibold"
+                    className="pl-7 font-semibold"
                   />
                 </div>
               </div>
@@ -318,11 +386,11 @@ export function ClientQuickEditModal({
           {field === 'location' && (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">District / Region</Label>
+                <Label>District / Region</Label>
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9.5 text-xs bg-white dark:bg-[#101318] rounded-2xl border border-gray-200 dark:border-neutral-800 px-3 text-gray-800 dark:text-white focus:outline-hidden focus:border-[#111827] transition-colors"
+                  className="w-full h-9 text-xs font-medium bg-gray-100/80 dark:bg-neutral-800/80 rounded-[8px] border border-gray-200 dark:border-neutral-700 px-3 text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 transition-colors"
                 >
                   <option value="">Select District (Kerala & India)...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -343,12 +411,11 @@ export function ClientQuickEditModal({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-semibold text-gray-700">Manual Location / Specific Venue</Label>
+                <Label>Manual Location / Specific Venue</Label>
                 <Input
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   placeholder="e.g. Grand Hyatt Bolgatty, Kovalam Beach"
-                  className="h-9.5 text-xs"
                 />
               </div>
             </div>
@@ -358,16 +425,15 @@ export function ClientQuickEditModal({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Client Name</Label>
+                  <Label>Client Name</Label>
                   <Input
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                     placeholder="Client name"
-                    className="h-9.5 text-xs"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">
+                  <Label>
                     Phone / WhatsApp <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -375,57 +441,91 @@ export function ClientQuickEditModal({
                     value={phoneVal}
                     onChange={(e) => setPhoneVal(e.target.value)}
                     placeholder="e.g. 98765 43210"
-                    className="h-9.5 text-xs"
                   />
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>
+                    Event Date &amp; Program <span className="text-red-500">*</span>
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => setEventDays((prev) => [...prev, { date: '', program: '' }])}
+                    className="text-[11px] font-semibold text-[#111827] dark:text-white hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Day</span>
+                  </button>
+                </div>
+                {eventDays.map((ep, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                    <DatePicker
+                      value={ep.date}
+                      onChange={(val) =>
+                        setEventDays((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, date: val } : item))
+                        )
+                      }
+                      placeholder="Pick event date"
+                    />
+                    <Input
+                      value={ep.program}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEventDays((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, program: val } : item))
+                        );
+                      }}
+                      placeholder="Program (e.g. Wedding, Haldi)"
+                    />
+                    {eventDays.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setEventDays((prev) => prev.filter((_, i) => i !== idx))}
+                        className="h-9 w-9 rounded-[8px] border border-gray-200 dark:border-neutral-700 text-gray-400 hover:text-red-500 flex items-center justify-center cursor-pointer"
+                        title="Remove day"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">
-                    Shoot Date <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    type="date"
-                    value={dateVal}
-                    onChange={(e) => setDateVal(e.target.value)}
-                    className="h-9.5 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Agreed Shoot Rate (₹)</Label>
+                  <Label>Agreed Shoot Rate (₹)</Label>
                   <Input
                     type="number"
                     min="0"
                     value={workPrice}
                     onChange={(e) => setWorkPrice(e.target.value)}
                     placeholder="0"
-                    className="h-9.5 text-xs font-mono"
+                    className="font-mono"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Advance Paid (₹)</Label>
+                  <Label>Advance Paid (₹)</Label>
                   <Input
                     type="number"
                     min="0"
                     value={advancePaid}
                     onChange={(e) => setAdvancePaid(e.target.value)}
                     placeholder="0"
-                    className="h-9.5 text-xs font-mono"
+                    className="font-mono"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">Location / Venue</Label>
-                  <Input
-                    value={locationVal}
-                    onChange={(e) => setLocationVal(e.target.value)}
-                    placeholder="Venue or city"
-                    className="h-9.5 text-xs"
-                  />
-                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label>Location / Venue</Label>
+                <Input
+                  value={locationVal}
+                  onChange={(e) => setLocationVal(e.target.value)}
+                  placeholder="Venue or city"
+                />
               </div>
             </div>
           )}

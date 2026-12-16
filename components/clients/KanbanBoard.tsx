@@ -1,12 +1,10 @@
 'use client';
 
-import React, { useState, useMemo, useTransition } from 'react';
+import React, { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Phone,
-  Calendar,
-  MapPin,
   Copy,
+  MapPin,
   MoreVertical,
   Plus,
   MessageCircle,
@@ -16,13 +14,16 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { Client, Status } from '@/types';
-import { getInitials, formatDate, timeAgo } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { formatShortDate } from '@/lib/utils';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
 import { toast } from 'sonner';
 import { ClientQuickEditModal, EditField } from './ClientQuickEditModal';
 import { DeleteClientModal } from './DeleteClientModal';
 import { StatusBadge } from './StatusBadge';
+import { FollowUpCardBanner } from './FollowUpCardBanner';
+import { isFollowUpDue } from '@/lib/followUp';
+import { notifyDataMutated } from '@/lib/events';
+import { notifyStageChange } from '@/lib/sound';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -116,6 +117,10 @@ export function KanbanBoard({
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [draggingClientId, setDraggingClientId] = useState<string | null>(null);
   const [dragOverStatusId, setDragOverStatusId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOverrides({});
+  }, [initialClients]);
 
   // Quick edit modal target
   const [editTarget, setEditTarget] = useState<{ client: Client; field: EditField } | null>(null);
@@ -243,7 +248,7 @@ export function KanbanBoard({
       setOverrides((prev) => ({ ...prev, [clientId]: updatedClient }));
     });
 
-    toast.success(`Moved "${client.name || 'Lead'}" → ${targetStatus.name}`);
+    notifyStageChange(client.name || client.phone, targetStatus.name);
 
     // If it's a real MongoDB lead, patch backend
     if (!clientId.startsWith('lead-')) {
@@ -271,6 +276,7 @@ export function KanbanBoard({
 
         setOverrides((prev) => ({ ...prev, [clientId]: serverUpdated }));
         onClientUpdated?.(serverUpdated);
+        notifyDataMutated();
         window.dispatchEvent(new CustomEvent('client-updated', { detail: serverUpdated }));
       } catch (err: unknown) {
         console.error('Failed to move lead to target status:', err);
@@ -300,7 +306,7 @@ export function KanbanBoard({
       setOverrides((prev) => ({ ...prev, [client._id]: updatedClient }));
     });
 
-    toast.success(`Moved "${client.name || 'Lead'}" → ${newStatus.name}`);
+    notifyStageChange(client.name || client.phone, newStatus.name);
 
     if (!client._id.startsWith('lead-')) {
       try {
@@ -327,6 +333,7 @@ export function KanbanBoard({
 
         setOverrides((prev) => ({ ...prev, [client._id]: serverUpdated }));
         onClientUpdated?.(serverUpdated);
+        notifyDataMutated();
         window.dispatchEvent(new CustomEvent('client-updated', { detail: serverUpdated }));
       } catch (err: unknown) {
         console.error('Failed to update status on outer card:', err);
@@ -382,14 +389,14 @@ export function KanbanBoard({
           </div>
         ) : (
         <div className="w-full overflow-x-auto visible-horizontal-scrollbar pb-4 pt-1">
-          <div className="flex flex-row gap-4 sm:gap-5 items-start w-max min-w-full">
+          <div className="flex flex-row gap-5 items-start w-max min-w-full">
             {effectiveStatuses.map((status) => {
               const columnClients = columns[String(status._id)] || [];
               const isDragOver = dragOverStatusId === status._id;
 
               // Use configured status color
               const dotColor = status.color || '#6366f1';
-              const isSettledStage = /^(booked|confirmed|lost)$/i.test(status.name.trim());
+              const isSettledStage = /\b(booked|confirmed|lost)\b/i.test(status.name.trim());
 
               return (
                 <div
@@ -397,38 +404,35 @@ export function KanbanBoard({
                   onDragOver={(e) => handleDragOverColumn(e, status._id)}
                   onDragLeave={(e) => handleDragLeaveColumn(e, status._id)}
                   onDrop={(e) => handleDrop(e, status)}
-                  className={`flex flex-col gap-3 rounded-[10px] transition-all duration-200 w-[280px] sm:w-[305px] shrink-0 ${
+                  className={`flex flex-col gap-3 rounded-[12px] transition-all duration-200 w-[300px] sm:w-[325px] shrink-0 ${
                     isDragOver
-                      ? 'ring-2 ring-[#111827] dark:ring-white bg-gray-100/40 dark:bg-neutral-800/30 rounded-[10px] p-1'
+                      ? 'ring-2 ring-[#111827] dark:ring-white bg-gray-100/40 dark:bg-neutral-800/30 p-1'
                       : ''
                   }`}
                 >
-                {/* Column Header */}
-                <div className="bg-white dark:bg-[#14171d] rounded-[10px] border-none px-4 py-3 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-1">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: dotColor }}
-                      />
-                      <h3 className="font-bold text-sm text-gray-900 dark:text-neutral-100 truncate">
-                        {status.name}
-                      </h3>
-                    </div>
-
-                    <span className="text-[11px] font-bold tabular-nums bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 px-2 py-0.5 rounded-[10px] shrink-0">
-                      {columnClients.length} Leads
+                {/* Clean Column Header */}
+                <div className="px-1.5 py-1 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <h3 className="font-bold text-xs sm:text-[13px] text-gray-900 dark:text-neutral-100 truncate">
+                      {status.name}
+                    </h3>
+                    <span className="text-[11px] font-bold tabular-nums bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 px-1.5 py-0.5 rounded-[6px] shrink-0">
+                      {columnClients.length}
                     </span>
                   </div>
                   {isSettledStage && (
-                    <p className="text-[10px] font-medium text-gray-400 dark:text-neutral-500">
-                      Moves to Confirmed &amp; Lost table after 7 days
-                    </p>
+                    <span className="text-[10px] font-medium text-gray-400 dark:text-neutral-500 shrink-0">
+                      7d auto-move
+                    </span>
                   )}
                 </div>
 
-                {/* Column Lead Cards */}
-                <div className="flex flex-col gap-3.5 min-h-[400px]">
+                {/* Column Lead Cards Frame */}
+                <div className="flex flex-col gap-3.5 min-h-[420px] rounded-[12px] bg-gray-50/70 dark:bg-[#0f1115] border border-gray-200/70 dark:border-neutral-800/80 p-3">
                   {columnClients.length === 0 ? (
                     <div
                       className={`flex flex-col items-center justify-center p-8 text-center rounded-[10px] border border-dashed transition-all ${
@@ -438,7 +442,7 @@ export function KanbanBoard({
                       }`}
                     >
                       <p className="text-xs font-normal">
-                        {isDragOver ? 'Drop lead here' : 'No leads in this stage'}
+                        {isDragOver ? 'Drop lead here' : `No leads in ${status.name}`}
                       </p>
                       <button
                         type="button"
@@ -451,13 +455,12 @@ export function KanbanBoard({
                   ) : (
                     columnClients.map((client) => {
                       const isDragging = draggingClientId === client._id;
-                      const phoneDisplay = client.phone || 'No phone';
-                      const locationText = client.district || client.location;
-                      const subtitle = client.date
-                        ? formatDate(client.date)
-                        : client.createdAt
-                        ? timeAgo(client.createdAt)
-                        : 'New inquiry';
+                      const isFollowUpOverdue = isFollowUpDue(client);
+                      const shortDate = client.createdAt ? formatShortDate(client.createdAt) : '';
+                      const hasName = Boolean(client.name && client.name.trim());
+                      const locationText = Array.from(
+                        new Set([client.location?.trim(), client.district?.trim()].filter(Boolean))
+                      ).join(', ');
 
                       return (
                         <div
@@ -474,145 +477,164 @@ export function KanbanBoard({
                               }
                             }
                           }}
-                          className={`bg-white dark:bg-[#14171d] rounded-[10px] border-none p-4 shadow-[0_8px_30px_rgb(0,0,0,0.02)] card-hover transition-all cursor-pointer select-none group flex flex-col justify-between gap-3 ${
+                          className={`bg-white dark:bg-[#14171d] rounded-[12px] p-4 shadow-[0_2px_10px_rgb(0,0,0,0.03)] card-hover transition-all cursor-pointer select-none group flex flex-col justify-between gap-3.5 ${
+                            isFollowUpOverdue
+                              ? 'border border-red-500/45 dark:border-red-500/40'
+                              : 'border border-gray-200/80 dark:border-neutral-800'
+                          } ${
                             isDragging ? 'opacity-40 scale-95 ring-2 ring-[#111827] dark:ring-white rotate-1' : ''
                           }`}
                         >
-                          <div className="space-y-3">
-                            {/* Card Top: Avatar + Name + Date/Time + Three Dots Menu */}
-                            <div className="flex items-start justify-between gap-2.5">
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <Avatar className="h-9 w-9 rounded-[10px] shrink-0">
-                                  <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} className="rounded-[10px]" />
-                                  <AvatarFallback className="rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 font-bold text-xs">
-                                    {client.name ? getInitials(client.name) : 'LD'}
-                                  </AvatarFallback>
-                                </Avatar>
-
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    {client.clientId && (
-                                      <span className="text-[10px] font-bold text-gray-400 dark:text-neutral-500 shrink-0">
-                                        {client.clientId}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <h4 className="font-bold text-sm text-gray-900 dark:text-white transition-colors truncate">
-                                    {client.name || 'Unnamed Lead'}
-                                  </h4>
-                                  <p className="text-[11px] text-gray-400 dark:text-neutral-400 font-medium mt-0.5 flex items-center gap-1 truncate">
-                                    <Calendar className="w-3 h-3 shrink-0" />
-                                    <span className="truncate">{subtitle}</span>
-                                  </p>
-                                </div>
+                          <div className="space-y-2.5">
+                            {/* Top Row: LD-xxxx + Copy ID | Date + Hover Menu */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                {client.clientId && (
+                                  <>
+                                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 tracking-tight truncate">
+                                      {client.clientId}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigator.clipboard?.writeText(client.clientId);
+                                        toast.success('Lead ID copied');
+                                      }}
+                                      className="p-0.5 rounded text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 cursor-pointer"
+                                      title="Copy Lead ID"
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                    </button>
+                                  </>
+                                )}
                               </div>
 
-                              {/* Three Dots Menu */}
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                                    title="Lead actions"
-                                  >
-                                    <MoreVertical className="w-4 h-4" />
-                                  </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)]" onClick={(e) => e.stopPropagation()}>
-                                  <DropdownMenuItem
-                                    onClick={() => {
-                                      if (onSelectClient) {
-                                        onSelectClient(client);
-                                      } else {
-                                        router.push(`/clients?clientId=${client._id}`);
-                                      }
-                                    }}
-                                  >
-                                    <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
-                                    <span>View Details</span>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'name')}>
-                                    <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
-                                    <span>Edit Name</span>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'status')}>
-                                    <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
-                                    <span>Change Status</span>
-                                  </DropdownMenuItem>
-                                  {client.phone && (
-                                    <DropdownMenuItem onClick={(e) => handleWhatsAppClick(e, client)}>
-                                      <MessageCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" />
-                                      <span>WhatsApp</span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {shortDate && (
+                                  <span className="text-[11px] font-medium text-gray-400 dark:text-neutral-500">
+                                    {shortDate}
+                                  </span>
+                                )}
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="p-0.5 rounded text-gray-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-gray-700 dark:hover:text-neutral-200 transition-opacity cursor-pointer"
+                                      title="Lead actions"
+                                    >
+                                      <MoreVertical className="w-3.5 h-3.5" />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-40 rounded-[10px] border-0 shadow-lg" onClick={(e) => e.stopPropagation()}>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        if (onSelectClient) {
+                                          onSelectClient(client);
+                                        } else {
+                                          router.push(`/clients?clientId=${client._id}`);
+                                        }
+                                      }}
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                      <span>View Details</span>
                                     </DropdownMenuItem>
-                                  )}
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem
-                                    onClick={() => setDeleteTargetClient(client)}
-                                    className="text-red-600 focus:text-red-600"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5 mr-2" />
-                                    <span>Delete</span>
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                                    <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'name')}>
+                                      <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                      <span>Edit Name</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'status')}>
+                                      <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                      <span>Change Status</span>
+                                    </DropdownMenuItem>
+                                    {client.phone && (
+                                      <DropdownMenuItem onClick={(e) => handleWhatsAppClick(e, client)}>
+                                        <MessageCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                                        <span>WhatsApp</span>
+                                      </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() => setDeleteTargetClient(client)}
+                                      className="text-red-600 focus:text-red-600"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                      <span>Delete</span>
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
                             </div>
 
-                            {/* Compact Info Box */}
-                            <div className="bg-gray-50/80 dark:bg-neutral-800/40 rounded-[10px] px-2.5 py-2 space-y-1.5 text-xs">
-                              <div className="flex items-center justify-between gap-2 text-gray-600 dark:text-neutral-300">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                  <span className="truncate font-medium">{phoneDisplay}</span>
-                                </div>
+                            {/* Name & Phone */}
+                            {hasName ? (
+                              <div className="space-y-1.5">
+                                <h4 className="font-bold text-[13.5px] leading-snug text-gray-900 dark:text-white truncate">
+                                  {client.name}
+                                </h4>
                                 {client.phone && (
-                                  <div className="flex items-center gap-1 shrink-0">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className="text-xs font-medium text-gray-600 dark:text-neutral-300 tabular-nums truncate">
+                                      {client.phone}
+                                    </span>
                                     <button
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         navigator.clipboard?.writeText(client.phone || '');
-                                        toast.success('Phone number copied');
+                                        toast.success('Phone copied');
                                       }}
-                                      className="p-1 rounded-[10px] text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-700/60 transition-colors cursor-pointer"
-                                      title="Copy phone number"
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-[10px] font-semibold text-gray-600 dark:text-neutral-300 cursor-pointer shrink-0"
+                                      title="Copy phone"
                                     >
-                                      <Copy className="w-3 h-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleWhatsAppClick(e, client)}
-                                      className="p-1 rounded-[10px] text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
-                                      title="Message on WhatsApp"
-                                    >
-                                      <MessageCircle className="w-3 h-3" />
+                                      <Copy className="w-2.5 h-2.5" />
+                                      <span>Copy</span>
                                     </button>
                                   </div>
                                 )}
                               </div>
-                              {locationText && (
-                                <div className="flex items-center gap-2 text-gray-500 dark:text-neutral-400">
-                                  <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                  <span className="truncate">{locationText}</span>
-                                </div>
-                              )}
-                              {typeof client.workPrice === 'number' && client.workPrice > 0 && (
-                                <div className="flex items-center justify-between pt-1 border-t border-gray-200/50 dark:border-neutral-700/40">
-                                  <span className="text-[11px] text-gray-400 font-medium">Rate</span>
-                                  <span className="text-xs font-extrabold tabular-nums text-gray-800 dark:text-neutral-200">
-                                    ₹{client.workPrice.toLocaleString('en-IN')}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
+                            ) : (
+                              <div className="flex items-center justify-between gap-2 min-w-0">
+                                <h4 className="font-bold text-[13.5px] leading-snug text-gray-900 dark:text-white tabular-nums truncate">
+                                  {client.phone || 'Unnamed Lead'}
+                                </h4>
+                                {client.phone && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      navigator.clipboard?.writeText(client.phone || '');
+                                      toast.success('Phone copied');
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-[10px] font-semibold text-gray-600 dark:text-neutral-300 cursor-pointer shrink-0"
+                                    title="Copy phone"
+                                  >
+                                    <Copy className="w-2.5 h-2.5" />
+                                    <span>Copy</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Location */}
+                            {locationText && (
+                              <p className="text-[11px] text-gray-500 dark:text-neutral-400 flex items-center gap-1 truncate">
+                                <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
+                                <span className="truncate">{locationText}</span>
+                              </p>
+                            )}
+
+                            <FollowUpCardBanner client={client} />
                           </div>
 
-                          {/* Bottom Row: Full-Width Status Selector + Manual Move for Booked/Lost */}
-                          <div className="pt-1 space-y-1.5">
+                          {/* Footer: Full-Width Status Selector + Subtle Move to Table */}
+                          <div className="space-y-1">
                             <StatusBadge
                               status={client.status}
                               size="sm"
-                              variant="tag"
+                              variant="subtle"
+                              showDot
                               fullWidth
                               statuses={effectiveStatuses}
                               onStatusChange={(newStatus) => handleStatusChange(client, newStatus)}
@@ -631,15 +653,16 @@ export function KanbanBoard({
                                     if (!res.ok) throw new Error('Failed');
                                     setDeletedIds((prev) => [...prev, client._id]);
                                     onClientUpdated?.(client);
-                                    toast.success('Moved to Confirmed & Lost table');
+                                    notifyDataMutated();
+                                    toast.success('Removed from board (kept in Confirmed & Lost table)');
                                   } catch {
                                     toast.error('Could not move lead');
                                   }
                                 }}
-                                className="w-full h-7 px-2.5 rounded-[8px] bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200/80 dark:hover:bg-neutral-700 text-[11px] font-bold text-gray-700 dark:text-neutral-200 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                className="w-full py-1 text-[10px] font-semibold text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                               >
-                                <span>Move to Table</span>
-                                <ArrowRight className="w-3 h-3" />
+                                <span>Hide from Board</span>
+                                <ArrowRight className="w-2.5 h-2.5" />
                               </button>
                             )}
                           </div>

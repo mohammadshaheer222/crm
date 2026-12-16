@@ -28,6 +28,12 @@ interface ClientsCachePayload {
 const clientsQueryCache = new Map<string, ClientsCachePayload>();
 let globalStatusesCache: Status[] | null = null;
 
+if (typeof window !== 'undefined') {
+  window.addEventListener(CRM_MUTATION_EVENT, () => {
+    clientsQueryCache.clear();
+  });
+}
+
 export function useClients(options: UseClientsOptions = {}) {
   const cacheKey = [
     options.search || '',
@@ -74,9 +80,7 @@ export function useClients(options: UseClientsOptions = {}) {
       params.set('limit', String(options.limit || 20));
 
       const res = await fetch(`/api/clients?${params}`, {
-        headers: {
-          'Cache-Control': 'max-age=5',
-        },
+        cache: 'no-store',
       });
 
       if (!res.ok) {
@@ -123,6 +127,7 @@ export function useClients(options: UseClientsOptions = {}) {
     options.archived,
     options.paymentStatus,
     options.district,
+    options.scope,
   ]);
 
   useEffect(() => {

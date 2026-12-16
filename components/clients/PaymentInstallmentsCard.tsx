@@ -508,14 +508,14 @@ export function PaymentInstallmentsCard({
 
           <div className="space-y-4 py-2">
             <div>
-              <label className="text-xs font-semibold text-gray-700">
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">
                 Amount Received (₹)
               </label>
               <Input
                 type="number"
                 value={paidAmountInput}
                 onChange={(e) => setPaidAmountInput(e.target.value)}
-                className="mt-1 font-mono text-base font-bold rounded-2xl h-9"
+                className="mt-1 font-mono font-bold"
               />
             </div>
 
@@ -576,35 +576,33 @@ export function PaymentInstallmentsCard({
 
           <form onSubmit={handleSaveStage} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Stage Name</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Stage Name</label>
               <Input
                 value={stageNameInput}
                 onChange={(e) => setStageNameInput(e.target.value)}
                 placeholder="e.g. Advance Booking, Shoot Day, Final Delivery"
-                className="h-9 text-xs rounded-2xl"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Amount (₹)</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Amount (₹)</label>
               <Input
                 type="number"
                 value={stageAmountInput}
                 onChange={(e) => setStageAmountInput(e.target.value)}
                 placeholder="0"
-                className="h-9 text-xs font-mono font-bold rounded-2xl"
+                className="font-mono font-bold"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Due Timing / Description</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Due Timing / Description</label>
               <Input
                 value={stageDueDateInput}
                 onChange={(e) => setStageDueDateInput(e.target.value)}
                 placeholder="e.g. Paid at time of booking confirmation"
-                className="h-9 text-xs rounded-2xl"
               />
             </div>
 

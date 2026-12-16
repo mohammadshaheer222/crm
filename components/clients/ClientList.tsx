@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Kanban,
@@ -30,6 +30,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDate, timeAgo } from '@/lib/utils';
+import { notifyStageChange } from '@/lib/sound';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
 import { ClientQuickEditModal, EditField } from './ClientQuickEditModal';
 import { DeleteClientModal } from './DeleteClientModal';
@@ -92,6 +93,10 @@ export function ClientList({
   const [editTarget, setEditTarget] = useState<{ client: Client; field: EditField } | null>(null);
   const [deleteTargetClient, setDeleteTargetClient] = useState<Client | null>(null);
 
+  useEffect(() => {
+    setOverrides({});
+  }, [initialClients]);
+
   const clients = initialClients
     .filter((c) => !deletedIds.includes(c._id))
     .map((c) => overrides[c._id] ?? c);
@@ -122,7 +127,7 @@ export function ClientList({
       });
       if (!res.ok) throw new Error('Update failed');
       const { data } = await res.json();
-      toast.success(`Moved "${client.name || 'Client'}" → New`);
+      notifyStageChange(client.name || client.phone, 'New');
       handleUpdated(data);
       window.dispatchEvent(new CustomEvent('client-updated', { detail: data }));
     } catch {
@@ -258,8 +263,8 @@ export function ClientList({
             district={district}
           />
         ) : viewMode === 'grid' ? (
-          /* Grid View - 4 columns matching screenshot */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          /* Grid View */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {clients.map((client) => (
               <ClientCard
                 key={client._id}
@@ -285,7 +290,7 @@ export function ClientList({
                       Event Date
                     </div>
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Requirements</TableHead>
+                  <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Program</TableHead>
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Price & Payment</TableHead>
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Notes</TableHead>
@@ -390,23 +395,30 @@ export function ClientList({
                         </button>
                       </TableCell>
 
-                      {/* Requirements */}
-                      <TableCell className="max-w-[200px]">
-                        {c.requirements && c.requirements.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {c.requirements.map((req, i) => (
-                              <span
-                                key={i}
-                                className="inline-block text-[10px] font-semibold text-gray-700 bg-gray-100 border border-gray-200/60 px-2 py-0.5 rounded-full truncate max-w-[130px]"
-                                title={req}
-                              >
-                                {req}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-400 italic">—</span>
-                        )}
+                      {/* Programs */}
+                      <TableCell className="max-w-[220px]">
+                        {(() => {
+                          const programs =
+                            c.eventPrograms && c.eventPrograms.length > 0
+                              ? c.eventPrograms.map((ep) => ep.program?.trim()).filter(Boolean)
+                              : [];
+                          const items = programs.length > 0 ? programs : c.requirements || [];
+                          return items.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {items.map((item, i) => (
+                                <span
+                                  key={i}
+                                  className="inline-block text-[10px] font-semibold text-gray-700 bg-gray-100 border border-gray-200/60 px-2 py-0.5 rounded-full truncate max-w-[140px]"
+                                  title={item}
+                                >
+                                  {item}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400 italic">—</span>
+                          );
+                        })()}
                       </TableCell>
 
                       {/* Work Price & Payment */}

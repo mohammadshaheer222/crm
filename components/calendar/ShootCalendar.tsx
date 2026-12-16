@@ -568,6 +568,15 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
 
                             <StatusBadge status={event.status} size="sm" />
 
+                            {event.eventPrograms?.some((ep) => ep.program?.trim()) && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 border border-gray-200/70 dark:border-neutral-700">
+                                {event.eventPrograms
+                                  .map((ep) => ep.program?.trim())
+                                  .filter(Boolean)
+                                  .join(' • ')}
+                              </span>
+                            )}
+
                             {hasConflict && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
                                 <AlertTriangle className="w-3 h-3 text-amber-600" />
@@ -793,15 +802,24 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                 </Button>
               </div>
             ) : (
-              selectedDayShoots.map((shoot) => (
+              selectedDayShoots.map((shoot) => {
+                const dayProgram = selectedDayDate
+                  ? shoot.eventPrograms?.find((ep) => ep.date === selectedDayDate)?.program?.trim()
+                  : undefined;
+                return (
                 <div
                   key={shoot._id}
                   className="p-3.5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#161922] hover:border-gray-200 dark:hover:border-neutral-700 transition-all shadow-xs space-y-2"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#111827]" />
-                      <h4 className="font-bold text-gray-900 dark:text-white text-sm">{shoot.name}</h4>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#111827] shrink-0" />
+                      <h4 className="font-bold text-gray-900 dark:text-white text-sm truncate">{shoot.name}</h4>
+                      {dayProgram && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 border border-gray-200/70 dark:border-neutral-700 shrink-0">
+                          {dayProgram}
+                        </span>
+                      )}
                     </div>
                     <StatusBadge status={shoot.status} size="sm" />
                   </div>
@@ -836,7 +854,8 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     </Button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 

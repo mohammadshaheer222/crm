@@ -14,7 +14,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-11 w-full items-center justify-between rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-[#101318] text-gray-900 dark:text-neutral-100 px-4 py-2.5 text-xs sm:text-sm data-[placeholder]:text-slate-400/90 dark:data-[placeholder]:text-neutral-500 data-[placeholder]:font-normal focus:outline-none focus:ring-2 focus:ring-[#111827] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-700',
+      'flex h-9 w-full items-center justify-between rounded-[8px] border border-gray-200 dark:border-neutral-700 bg-gray-100/80 dark:bg-neutral-800/80 px-3 py-2 text-xs font-medium text-gray-900 dark:text-white data-[placeholder]:text-gray-400 dark:data-[placeholder]:text-neutral-500 data-[placeholder]:font-normal focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-600',
       className
     )}
     {...props}

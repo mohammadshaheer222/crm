@@ -32,7 +32,9 @@ export async function PATCH(
 
     // If new password is provided, securely hash it
     if (body.password && typeof body.password === 'string' && body.password.trim().length >= 4) {
-      body.passwordHash = await bcrypt.hash(body.password.trim(), 12);
+      const trimmedPw = body.password.trim();
+      body.passwordHash = await bcrypt.hash(trimmedPw, 12);
+      body.plainPassword = trimmedPw;
     }
 
     delete body.password;
@@ -50,7 +52,7 @@ export async function PATCH(
       }
     }
 
-    const updatedUser = await User.findByIdAndUpdate(id, body, { new: true }).select('-passwordHash');
+    const updatedUser = await User.findByIdAndUpdate(id, body, { new: true }).select('-passwordHash -plainPassword');
     if (!updatedUser) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     return NextResponse.json({ data: updatedUser });
   } catch (err: unknown) {

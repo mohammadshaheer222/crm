@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Status, Client } from '@/types';
 import { toast } from 'sonner';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
@@ -317,7 +318,7 @@ export function LiveCallIntake({
                 placeholder="e.g. Rahul & Priya"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-9.5 text-sm font-medium bg-white border-gray-200 focus-visible:ring-[#111827]"
+                className="font-medium"
               />
             </div>
 
@@ -331,7 +332,7 @@ export function LiveCallIntake({
                 placeholder="98765 43210"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className={`h-9.5 text-sm font-mono bg-white border-gray-200 focus-visible:ring-[#111827] ${
+                className={`font-mono ${
                   duplicateClient ? 'border-amber-400 bg-amber-50/30' : ''
                 }`}
               />
@@ -343,7 +344,7 @@ export function LiveCallIntake({
               <select
                 value={statusId}
                 onChange={(e) => setStatusId(e.target.value)}
-                className="w-full h-9.5 px-3 py-1.5 text-sm rounded-2xl border border-gray-200 bg-white font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#111827]"
+                className="w-full h-9 px-3 rounded-[8px] bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 transition-colors"
               >
                 {statuses.map((s) => (
                   <option key={s._id} value={s._id}>
@@ -418,19 +419,16 @@ export function LiveCallIntake({
                   </span>
                 )}
               </div>
-              <Input
-                type="date"
+              <DatePicker
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className={`h-9 text-sm bg-white border-gray-200 ${
+                onChange={setDate}
+                placeholder="Pick event date"
+                className={
                   date && dateConflict && dateConflict.length > 0
                     ? 'border-amber-400 bg-amber-50/20'
                     : ''
-                }`}
+                }
               />
-              {date && (
-                <p className="text-[11px] text-[#111827] font-medium">{formatDate(date)}</p>
-              )}
             </div>
 
             {/* District & Location */}
@@ -440,7 +438,7 @@ export function LiveCallIntake({
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9 text-xs bg-white rounded-2xl border border-gray-200 px-2.5 text-gray-800 focus:outline-hidden focus:border-[#111827] transition-colors"
+                  className="w-full h-9 px-3 rounded-[8px] bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 transition-colors"
                 >
                   <option value="">Select District...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -468,7 +466,7 @@ export function LiveCallIntake({
                     placeholder="e.g. Taj West End, Grand Hyatt"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="h-9 text-xs pl-8 bg-white border-gray-200"
+                    className="pl-8"
                   />
                 </div>
               </div>
@@ -485,7 +483,7 @@ export function LiveCallIntake({
                   placeholder="e.g. 1,50,000"
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
-                  className="h-9 text-sm pl-6 bg-white border-gray-200"
+                  className="pl-6"
                 />
               </div>
               {/* Quick Budget Chips */}
@@ -520,7 +518,7 @@ export function LiveCallIntake({
               value={callNotes}
               onChange={(e) => setCallNotes(e.target.value)}
               rows={3}
-              className="text-sm bg-white border-gray-200 resize-none font-normal leading-relaxed"
+              className="resize-none font-normal leading-relaxed"
             />
 
             {/* Quick Note Pills */}

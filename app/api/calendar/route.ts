@@ -12,6 +12,7 @@ export interface CalendarShootEvent {
   phone?: string;
   date: string;
   dates: string[];
+  eventPrograms?: { date: string; program?: string }[];
   location?: string;
   requirements?: string[];
   workPrice?: number;
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
         phone: c.phone || '',
         date: c.date || Array.from(allDates)[0] || '',
         dates: Array.from(allDates),
+        eventPrograms: Array.isArray(c.eventPrograms) ? c.eventPrograms : [],
         location: c.location || '',
         requirements: c.requirements || [],
         workPrice: c.workPrice || 0,

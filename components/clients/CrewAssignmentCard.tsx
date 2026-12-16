@@ -432,7 +432,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                   <select
                     value={selectedUserId}
                     onChange={(e) => handleSelectTeamMember(e.target.value)}
-                    className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-2xl text-xs font-medium cursor-pointer"
+                    className="w-full h-9 px-3 rounded-[8px] bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 cursor-pointer"
                   >
                     <option value="">-- Choose Team Member --</option>
                     {teamAvailability.map((member) => (
@@ -455,7 +455,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={selectedRole === 'Lead Photographer' ? 'Enter Lead Photographer Name (e.g. Arun Kumar)' : 'Full Name (e.g. Arun Kumar)'}
-                className="h-8 text-xs font-bold"
+                className="font-bold"
                 autoFocus={selectedRole === 'Lead Photographer'}
               />
             </div>

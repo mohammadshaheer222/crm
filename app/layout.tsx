@@ -9,14 +9,26 @@ export const metadata: Metadata = {
   title: 'CRM Flow',
   description: 'Studio & Client Management CRM',
   manifest: '/manifest.json',
+  openGraph: {
+    title: 'CRM Flow',
+    description: 'Studio & Client Management CRM',
+    images: [{ url: '/api/seo-image', width: 512, height: 512, alt: 'CRM Flow' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CRM Flow',
+    description: 'Studio & Client Management CRM',
+    images: ['/api/seo-image'],
+  },
   icons: {
     icon: [
+      { url: '/api/seo-image' },
       { url: '/favicon.svg', type: 'image/svg+xml' },
       { url: '/icon.png', type: 'image/png' },
       { url: '/favicon.ico', sizes: 'any' },
     ],
-    shortcut: '/icon.png',
-    apple: '/apple-icon.png',
+    shortcut: '/api/seo-image',
+    apple: '/api/seo-image',
   },
 };
 
@@ -37,10 +49,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full scroll-smooth" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/api/seo-image" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/icon.png" type="image/png" sizes="192x192" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-icon.png" />
+        <link rel="apple-touch-icon" href="/api/seo-image" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

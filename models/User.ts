@@ -13,6 +13,8 @@ export interface IUser extends Document {
   name: string;
   email: string;
   passwordHash: string;
+  plainPassword?: string;
+  avatarUrl?: string;
   role: 'superadmin' | 'admin' | 'staff';
   isActive: boolean;
   studioName?: string;
@@ -57,6 +59,8 @@ const UserSchema = new Schema<IUser>(
       trim: true,
     },
     passwordHash: { type: String, required: true },
+    plainPassword: { type: String },
+    avatarUrl: { type: String },
     role: {
       type: String,
       enum: ['superadmin', 'admin', 'staff'],
@@ -84,7 +88,12 @@ UserSchema.index({ email: 1 });
 UserSchema.index({ role: 1 });
 UserSchema.index({ parentAdminId: 1 });
 
-if (mongoose.models.User && !mongoose.models.User.schema.path('subscription')) {
+if (
+  mongoose.models.User &&
+  (!mongoose.models.User.schema.path('subscription') ||
+    !mongoose.models.User.schema.path('plainPassword') ||
+    !mongoose.models.User.schema.path('avatarUrl'))
+) {
   delete mongoose.models.User;
 }
 

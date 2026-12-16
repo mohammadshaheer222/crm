@@ -490,7 +490,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                         placeholder="Paste Google Drive, Pixieset, or gallery URL..."
                         value={linkInput}
                         onChange={(e) => setLinkInput(e.target.value)}
-                        className="h-8 text-xs flex-1 rounded-2xl"
+                        className="flex-1"
                       />
                       <div className="flex items-center gap-2 justify-end">
                         <Button
@@ -531,37 +531,35 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
 
           <form onSubmit={handleSaveMilestone} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Milestone Title</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Milestone Title</label>
               <Input
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder="e.g. Wedding Film Final Cut & Color Grade"
-                className="h-9 text-xs rounded-2xl"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Target Days after Shoot</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Target Days after Shoot</label>
               <Input
                 type="number"
                 min="1"
                 value={targetDaysInput}
                 onChange={(e) => setTargetDaysInput(e.target.value)}
                 placeholder="e.g. 35"
-                className="h-9 text-xs font-mono rounded-2xl"
+                className="font-mono"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">Description</label>
+              <label className="text-[11px] font-bold text-gray-800 dark:text-neutral-200 block">Description</label>
               <Textarea
                 rows={3}
                 value={descriptionInput}
                 onChange={(e) => setDescriptionInput(e.target.value)}
                 placeholder="Details of the deliverable and client instructions..."
-                className="text-xs rounded-2xl"
               />
             </div>
 

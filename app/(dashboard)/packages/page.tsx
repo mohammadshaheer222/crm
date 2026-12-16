@@ -297,7 +297,7 @@ export default function PackagesPage() {
                 }
               }}
             >
-              <SelectTrigger className="h-9 text-xs w-full bg-gray-50 border-gray-200 truncate">
+              <SelectTrigger className="truncate">
                 <SelectValue placeholder="Select template" />
               </SelectTrigger>
               <SelectContent>

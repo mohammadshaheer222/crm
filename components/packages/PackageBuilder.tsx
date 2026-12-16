@@ -1207,7 +1207,7 @@ export function PackageBuilder({
                     ensureGoogleFontLoaded(fam);
                     setPkg({ ...pkg, headlineFont: fam });
                   }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="w-full h-9 px-3 bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 rounded-[8px] text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 cursor-pointer"
                   style={{ fontFamily: pkg.headlineFont || 'Cormorant Garamond' }}
                 >
                   {filteredFonts.map((f) => (
@@ -1230,7 +1230,7 @@ export function PackageBuilder({
                     ensureGoogleFontLoaded(fam);
                     setPkg({ ...pkg, scriptFont: fam });
                   }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="w-full h-9 px-3 bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 rounded-[8px] text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 cursor-pointer"
                   style={{ fontFamily: pkg.scriptFont || 'Alex Brush' }}
                 >
                   {filteredFonts.map((f) => (
@@ -1253,7 +1253,7 @@ export function PackageBuilder({
                     ensureGoogleFontLoaded(fam);
                     setPkg({ ...pkg, bodyFont: fam });
                   }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="w-full h-9 px-3 bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 rounded-[8px] text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 cursor-pointer"
                   style={{ fontFamily: pkg.bodyFont || 'Montserrat' }}
                 >
                   {filteredFonts.map((f) => (
@@ -1308,7 +1308,7 @@ export function PackageBuilder({
                         }
                       }
                     }}
-                    className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="w-full h-9 px-3 bg-gray-100/80 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-700 rounded-[8px] text-xs font-medium text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 cursor-pointer"
                   >
                     <option value="none">General / Unassigned</option>
                     {clients.map((c) => (

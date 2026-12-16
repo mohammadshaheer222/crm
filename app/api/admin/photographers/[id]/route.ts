@@ -49,6 +49,9 @@ export async function PATCH(
     if (typeof body.city === 'string') {
       user.city = body.city.trim() || undefined;
     }
+    if (typeof body.avatarUrl === 'string') {
+      user.avatarUrl = body.avatarUrl.trim() || undefined;
+    }
     if (body.role === 'admin' || body.role === 'staff') {
       user.role = body.role;
     }
@@ -59,7 +62,9 @@ export async function PATCH(
       user.parentAdminId = body.parentAdminId || null;
     }
     if (typeof body.password === 'string' && body.password.trim().length >= 4) {
-      user.passwordHash = await bcrypt.hash(body.password.trim(), 12);
+      const trimmedPw = body.password.trim();
+      user.passwordHash = await bcrypt.hash(trimmedPw, 12);
+      user.plainPassword = trimmedPw;
     }
     if (Array.isArray(body.allowedNavItems)) {
       user.allowedNavItems = body.allowedNavItems.map(String);

@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
       role: { $ne: 'superadmin' },
       $or: [{ _id: tenantId }, { parentAdminId: tenantId }],
     })
-      .select('-passwordHash')
+      .select('-passwordHash -plainPassword')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
       name,
       email,
       passwordHash,
+      plainPassword: password,
       role: safeRole,
       specialty: specialty || undefined,
       phone: phone || undefined,

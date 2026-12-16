@@ -2,13 +2,20 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { Menu, Bell, Clock, LogOut, Sun, Moon, ChevronDown, CalendarClock } from 'lucide-react';
+import { Menu, Bell, Clock, LogOut, Sun, Moon, ChevronDown, CalendarClock, Volume2, VolumeX } from 'lucide-react';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { getInitials, timeAgo } from '@/lib/utils';
 import { isFollowUpDue, formatFollowUpDateTime } from '@/lib/followUp';
 import { CRM_MUTATION_EVENT } from '@/lib/events';
+import {
+  CRM_NOTIFICATION_EVENT,
+  CrmNotificationPayload,
+  isSoundEnabled,
+  playNotificationSound,
+  setSoundEnabled,
+} from '@/lib/sound';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Switch } from '@/components/ui/switch';
@@ -28,8 +35,10 @@ interface HeaderProps {
 export default function Header({ onOpenMobileNav }: HeaderProps) {
   const [addClientOpen, setAddClientOpen] = useState(false);
   const [notifications, setNotifications] = useState<Activity[]>([]);
+  const [liveAlerts, setLiveAlerts] = useState<CrmNotificationPayload[]>([]);
   const [dueFollowUps, setDueFollowUps] = useState<Client[]>([]);
   const [hasUnread, setHasUnread] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
   const notifiedFollowUpIds = useRef<Set<string>>(new Set());
   const { user, logout } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
@@ -81,6 +90,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
         if (!notifiedFollowUpIds.current.has(key)) {
           notifiedFollowUpIds.current.add(key);
           const timeText = formatFollowUpDateTime(c.followUpDate, c.followUpTime);
+          playNotificationSound('followup');
           toast.info(
             `Follow-up due: ${c.name || c.phone || 'Lead'}${timeText ? ` (${timeText})` : ''}`,
             { description: c.followUpReason || 'Scheduled follow-up reminder' }
@@ -94,6 +104,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
   }, []);
 
   useEffect(() => {
+    setSoundOn(isSoundEnabled());
     fetchNotifications();
     fetchDueFollowUps();
 
@@ -102,12 +113,21 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
       fetchDueFollowUps();
       fetchNotifications();
     };
+    const handleCrmNotif = (e: Event) => {
+      const detail = (e as CustomEvent<CrmNotificationPayload>).detail;
+      if (detail) {
+        setLiveAlerts((prev) => [detail, ...prev].slice(0, 8));
+        setHasUnread(true);
+      }
+    };
     window.addEventListener(CRM_MUTATION_EVENT, handleMutation);
     window.addEventListener('client-updated', handleMutation);
+    window.addEventListener(CRM_NOTIFICATION_EVENT, handleCrmNotif);
     return () => {
       clearInterval(interval);
       window.removeEventListener(CRM_MUTATION_EVENT, handleMutation);
       window.removeEventListener('client-updated', handleMutation);
+      window.removeEventListener(CRM_NOTIFICATION_EVENT, handleCrmNotif);
     };
   }, [fetchDueFollowUps]);
 
@@ -159,15 +179,55 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
                 <span className="text-xs font-bold text-gray-900 dark:text-white">
                   Notifications {dueFollowUps.length > 0 ? `(${dueFollowUps.length} due)` : ''}
                 </span>
-                <Link
-                  href={dueFollowUps.length > 0 ? '/followups' : '/activity'}
-                  className="text-[11px] font-semibold text-[#111827] dark:text-white hover:underline"
-                >
-                  View All
-                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const next = !soundOn;
+                      setSoundOn(next);
+                      setSoundEnabled(next);
+                      if (next) playNotificationSound('move');
+                    }}
+                    className="p-1 rounded-md text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+                    title={soundOn ? 'Mute notification sounds' : 'Unmute notification sounds'}
+                  >
+                    {soundOn ? <Volume2 className="w-3.5 h-3.5 text-emerald-500" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  </button>
+                  <Link
+                    href={dueFollowUps.length > 0 ? '/followups' : '/clients'}
+                    className="text-[11px] font-semibold text-[#111827] dark:text-white hover:underline"
+                  >
+                    View All
+                  </Link>
+                </div>
               </div>
 
               <div className="divide-y divide-gray-50 dark:divide-neutral-800/60 max-h-80 overflow-y-auto">
+                {liveAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className={`p-2.5 rounded-[10px] my-1 transition-colors ${
+                      alert.kind === 'booked'
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30'
+                        : alert.kind === 'lost'
+                        ? 'bg-red-50/60 dark:bg-red-950/20'
+                        : 'bg-gray-50/80 dark:bg-neutral-800/40'
+                    }`}
+                  >
+                    <p className="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">
+                      {alert.title}
+                    </p>
+                    {alert.description && (
+                      <p className="text-[11px] text-gray-600 dark:text-neutral-300 mt-0.5 line-clamp-1">
+                        {alert.description}
+                      </p>
+                    )}
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">
+                      {timeAgo(alert.createdAt)}
+                    </span>
+                  </div>
+                ))}
                 {dueFollowUps.map((c) => {
                   const dateTimeText = formatFollowUpDateTime(c.followUpDate, c.followUpTime);
                   return (
@@ -193,7 +253,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
                     </Link>
                   );
                 })}
-                {notifications.length === 0 && dueFollowUps.length === 0 ? (
+                {notifications.length === 0 && dueFollowUps.length === 0 && liveAlerts.length === 0 ? (
                   <div className="py-6 text-center text-xs text-gray-400">
                     No recent notifications
                   </div>
@@ -222,7 +282,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
                 title={userName}
               >
                 <Avatar className="h-7 w-7 rounded-[10px] ring-1 ring-gray-200/80 dark:ring-neutral-800">
-                  <AvatarImage src="/avatar-user.png" alt={userName} className="rounded-[10px]" />
+                  <AvatarImage src={user?.avatarUrl || '/api/seo-image'} alt={userName} className="rounded-[10px] object-cover" />
                   <AvatarFallback suppressHydrationWarning className="rounded-[10px] bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 text-xs font-bold">
                     {getInitials(userName)}
                   </AvatarFallback>

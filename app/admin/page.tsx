@@ -27,13 +27,20 @@ import {
   UserPlus,
   SlidersHorizontal,
   Download,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Copy,
+  Wand2,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { navItems } from '@/components/layout/Sidebar';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
   DialogContent,
@@ -91,6 +98,8 @@ interface PhotographerRecord {
   _id: string;
   name: string;
   email: string;
+  plainPassword?: string;
+  avatarUrl?: string;
   role: 'admin' | 'staff';
   isActive: boolean;
   studioName?: string;
@@ -139,6 +148,64 @@ const TRIAL_PRESETS = [
   { label: '90 Days', value: 90 },
 ];
 
+function generateStrongPassword(): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghjkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '@#$!';
+  const pick = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
+  const pool = upper + lower + digits;
+  let pw = pick(upper) + pick(lower) + pick(digits) + pick(symbols);
+  for (let i = 0; i < 6; i++) {
+    pw += pick(pool);
+  }
+  return pw
+    .split('')
+    .sort(() => Math.random() - 0.5)
+    .join('');
+}
+
+async function readImageFileAsDataUrl(file: File): Promise<string> {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Image must be under 5MB');
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const maxSize = 512;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSize || h > maxSize) {
+          if (w > h) {
+            h = Math.round((h * maxSize) / w);
+            w = maxSize;
+          } else {
+            w = Math.round((w * maxSize) / h);
+            h = maxSize;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(result);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/png', 0.9));
+      };
+      img.onerror = () => resolve(result);
+      img.src = result;
+    };
+    reader.onerror = () => reject(new Error('Could not read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function SuperAdminDashboardPage() {
   const [photographers, setPhotographers] = useState<PhotographerRecord[]>([]);
   const [summary, setSummary] = useState<SummaryKPIs>({
@@ -159,6 +226,8 @@ export default function SuperAdminDashboardPage() {
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPassword, setFormPassword] = useState('');
+  const [showAddPassword, setShowAddPassword] = useState(false);
+  const [formAvatarUrl, setFormAvatarUrl] = useState('');
   const [formStudioName, setFormStudioName] = useState('');
   const [formSpecialty, setFormSpecialty] = useState('Studio Owner');
   const [formPhone, setFormPhone] = useState('');
@@ -187,13 +256,27 @@ export default function SuperAdminDashboardPage() {
 
   // Download Data Export state
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
   const [editName, setEditName] = useState('');
   const [editStudioName, setEditStudioName] = useState('');
   const [editSpecialty, setEditSpecialty] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editCity, setEditCity] = useState('');
   const [editPassword, setEditPassword] = useState('');
+  const [showEditPassword, setShowEditPassword] = useState(false);
+  const [editAvatarUrl, setEditAvatarUrl] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Super Admin Profile & SEO Image
+  const [adminProfile, setAdminProfile] = useState<{ name: string; email: string; avatarUrl: string }>({
+    name: 'Super Admin',
+    email: '',
+    avatarUrl: '',
+  });
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileNameDraft, setProfileNameDraft] = useState('');
+  const [profileAvatarDraft, setProfileAvatarDraft] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Delete Confirm
   const [deletingUser, setDeletingUser] = useState<PhotographerRecord | null>(null);
@@ -218,8 +301,27 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
+  const fetchAdminProfile = async () => {
+    try {
+      const res = await fetch('/api/admin/profile');
+      if (res.ok) {
+        const json = await res.json();
+        if (json.data) {
+          setAdminProfile({
+            name: json.data.name || 'Super Admin',
+            email: json.data.email || '',
+            avatarUrl: json.data.avatarUrl || '',
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     fetchPhotographers();
+    fetchAdminProfile();
   }, []);
 
   const studioAdmins = useMemo(
@@ -258,6 +360,8 @@ export default function SuperAdminDashboardPage() {
     setFormName('');
     setFormEmail('');
     setFormPassword('');
+    setShowAddPassword(false);
+    setFormAvatarUrl('');
     setFormStudioName('');
     setFormSpecialty('Studio Owner');
     setFormPhone('');
@@ -308,6 +412,7 @@ export default function SuperAdminDashboardPage() {
           specialty: formSpecialty,
           phone: formPhone,
           city: formCity,
+          avatarUrl: formAvatarUrl || undefined,
           parentAdminId:
             formRole === 'staff' && formParentAdminId !== 'none' ? formParentAdminId : null,
           plan: formPlan,
@@ -455,6 +560,8 @@ export default function SuperAdminDashboardPage() {
     setEditPhone(p.phone || '');
     setEditCity(p.city || '');
     setEditPassword('');
+    setShowEditPassword(false);
+    setEditAvatarUrl(p.avatarUrl || '');
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -471,6 +578,7 @@ export default function SuperAdminDashboardPage() {
           specialty: editSpecialty,
           phone: editPhone,
           city: editCity,
+          avatarUrl: editAvatarUrl,
           password: editPassword.trim() || undefined,
         }),
       });
@@ -522,6 +630,34 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
+  const handleSaveAdminProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await fetch('/api/admin/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profileNameDraft.trim() || adminProfile.name,
+          avatarUrl: profileAvatarDraft,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to save profile');
+      setAdminProfile({
+        name: json.data.name || 'Super Admin',
+        email: json.data.email || adminProfile.email,
+        avatarUrl: json.data.avatarUrl || '',
+      });
+      setProfileModalOpen(false);
+      toast.success('Profile & SEO image updated');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save profile photo');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const handleAdminLogout = async () => {
     await fetch('/api/admin/auth/logout', { method: 'POST' });
     window.location.href = '/portal-admin-access?logout=true';
@@ -540,9 +676,26 @@ export default function SuperAdminDashboardPage() {
       <header className="sticky top-0 z-30 bg-white dark:bg-[#111317] border-b border-gray-200/80 dark:border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#111827] dark:bg-white text-white dark:text-[#111827] flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileNameDraft(adminProfile.name);
+                setProfileAvatarDraft(adminProfile.avatarUrl);
+                setProfileModalOpen(true);
+              }}
+              className="w-10 h-10 rounded-2xl bg-[#111827] dark:bg-white text-white dark:text-[#111827] flex items-center justify-center overflow-hidden border border-gray-200 dark:border-neutral-700 cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+              title="Change Super Admin Profile & SEO Photo"
+            >
+              {adminProfile.avatarUrl ? (
+                <img
+                  src={adminProfile.avatarUrl}
+                  alt={adminProfile.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <ShieldCheck className="w-5 h-5" />
+              )}
+            </button>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-black text-base tracking-tight">CRM Flow</span>
@@ -556,7 +709,22 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setProfileNameDraft(adminProfile.name);
+                setProfileAvatarDraft(adminProfile.avatarUrl);
+                setProfileModalOpen(true);
+              }}
+              className="rounded-2xl text-xs"
+              title="Set Profile Photo & SEO Image"
+            >
+              <ImageIcon className="w-3.5 h-3.5 mr-1.5" />
+              Profile &amp; SEO Photo
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -692,7 +860,7 @@ export default function SuperAdminDashboardPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search studio, photographer, city..."
-                className="pl-9 rounded-2xl h-9 text-xs"
+                className="pl-9"
               />
             </div>
 
@@ -744,6 +912,7 @@ export default function SuperAdminDashboardPage() {
                 <TableHeader>
                   <TableRow className="bg-gray-50/70 dark:bg-neutral-900/60">
                     <TableHead className="text-xs font-semibold">Photographer / Studio</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wider">Password</TableHead>
                     <TableHead className="text-xs font-semibold">Role &amp; Specialty</TableHead>
                     <TableHead className="text-xs font-semibold">Free Subscription</TableHead>
                     <TableHead className="text-xs font-semibold">Account</TableHead>
@@ -764,6 +933,7 @@ export default function SuperAdminDashboardPage() {
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar className="w-9 h-9 border border-gray-200 dark:border-neutral-700">
+                              <AvatarImage src={p.avatarUrl || ''} alt={p.name} className="object-cover" />
                               <AvatarFallback className="text-xs font-bold bg-gray-100 dark:bg-neutral-800">
                                 {getInitials(p.name)}
                               </AvatarFallback>
@@ -800,6 +970,54 @@ export default function SuperAdminDashboardPage() {
                                 </div>
                               )}
                             </div>
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="inline-flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] border border-gray-200 dark:border-neutral-800 bg-gray-50/70 dark:bg-neutral-900/70 text-xs">
+                            <KeyRound className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            {p.plainPassword ? (
+                              <>
+                                <span className="font-mono text-gray-800 dark:text-neutral-200 min-w-[92px]">
+                                  {revealedPasswords[p._id] ? p.plainPassword : '••••••••••••'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRevealedPasswords((prev) => ({
+                                      ...prev,
+                                      [p._id]: !prev[p._id],
+                                    }))
+                                  }
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer"
+                                >
+                                  {revealedPasswords[p._id] ? (
+                                    <>
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                      <span>Hide</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="w-3.5 h-3.5" />
+                                      <span>Show</span>
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(p.plainPassword || '');
+                                    toast.success('Password copied');
+                                  }}
+                                  className="p-0.5 text-gray-400 hover:text-gray-800 dark:hover:text-white cursor-pointer"
+                                  title="Copy password"
+                                >
+                                  <Copy className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-gray-400 italic">Reset to view</span>
+                            )}
                           </div>
                         </TableCell>
 
@@ -987,7 +1205,7 @@ export default function SuperAdminDashboardPage() {
                     setFormSpecialty(v === 'admin' ? 'Studio Owner' : 'Lead Photographer');
                   }}
                 >
-                  <SelectTrigger className="rounded-2xl">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1003,7 +1221,6 @@ export default function SuperAdminDashboardPage() {
                   placeholder="e.g. Lumiere Wedding Films"
                   value={formStudioName}
                   onChange={(e) => setFormStudioName(e.target.value)}
-                  className="rounded-2xl"
                 />
               </div>
             </div>
@@ -1015,7 +1232,6 @@ export default function SuperAdminDashboardPage() {
                   placeholder="Full name"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="rounded-2xl"
                   required
                 />
               </div>
@@ -1023,7 +1239,7 @@ export default function SuperAdminDashboardPage() {
               <div className="space-y-1.5">
                 <Label>Specialty</Label>
                 <Select value={formSpecialty} onValueChange={setFormSpecialty}>
-                  <SelectTrigger className="rounded-2xl">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1045,22 +1261,110 @@ export default function SuperAdminDashboardPage() {
                   placeholder="photographer@studio.com"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="rounded-2xl"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label>Login Password *</Label>
-                <Input
-                  type="password"
-                  placeholder="Min 4 characters"
-                  value={formPassword}
-                  onChange={(e) => setFormPassword(e.target.value)}
-                  className="rounded-2xl"
-                  required
-                  minLength={4}
-                />
+                <div className="flex items-center justify-between">
+                  <Label>Login Password *</Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pw = generateStrongPassword();
+                      setFormPassword(pw);
+                      setShowAddPassword(true);
+                      toast.success('Generated password');
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>Generate</span>
+                  </button>
+                </div>
+                <div className="relative flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <Input
+                      type={showAddPassword ? 'text' : 'password'}
+                      placeholder="Min 4 characters"
+                      value={formPassword}
+                      onChange={(e) => setFormPassword(e.target.value)}
+                      className="pr-16 font-mono text-xs"
+                      required
+                      minLength={4}
+                    />
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddPassword((v) => !v)}
+                        className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                        title={showAddPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showAddPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                      {formPassword && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(formPassword);
+                            toast.success('Password copied');
+                          }}
+                          className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                          title="Copy password"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Profile Photo Upload for Photographer */}
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-neutral-900 border border-gray-200/70 dark:border-neutral-800">
+              <Avatar className="w-11 h-11 border border-gray-200 dark:border-neutral-700 shrink-0">
+                <AvatarImage src={formAvatarUrl || ''} alt="Profile" className="object-cover" />
+                <AvatarFallback className="text-xs font-bold bg-white dark:bg-neutral-800">
+                  {formName ? getInitials(formName) : <Camera className="w-4 h-4 text-gray-400" />}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-gray-900 dark:text-white">Profile Photo (Optional)</p>
+                <p className="text-[11px] text-gray-400 truncate">Shown on their CRM profile header</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {formAvatarUrl && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFormAvatarUrl('')}
+                    className="h-8 text-xs text-red-500 rounded-xl"
+                  >
+                    Remove
+                  </Button>
+                )}
+                <label className="h-8 px-3 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-700">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const dataUrl = await readImageFileAsDataUrl(f);
+                        setFormAvatarUrl(dataUrl);
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Invalid image');
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
               </div>
             </div>
 
@@ -1071,7 +1375,6 @@ export default function SuperAdminDashboardPage() {
                   placeholder="+91 98765 43210"
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
-                  className="rounded-2xl"
                 />
               </div>
 
@@ -1081,7 +1384,6 @@ export default function SuperAdminDashboardPage() {
                   placeholder="e.g. Kochi, Mumbai, Jaipur"
                   value={formCity}
                   onChange={(e) => setFormCity(e.target.value)}
-                  className="rounded-2xl"
                 />
               </div>
             </div>
@@ -1090,7 +1392,7 @@ export default function SuperAdminDashboardPage() {
               <div className="space-y-1.5">
                 <Label>Assign to Studio Team (Optional)</Label>
                 <Select value={formParentAdminId} onValueChange={setFormParentAdminId}>
-                  <SelectTrigger className="rounded-2xl">
+                  <SelectTrigger>
                     <SelectValue placeholder="Independent photographer" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1169,7 +1471,6 @@ export default function SuperAdminDashboardPage() {
                         setFormTrialDays(d);
                         setFormExpiresAt(toDateTimeLocalValue(new Date(Date.now() + d * 86400000)));
                       }}
-                      className="h-11 rounded-2xl text-xs bg-white dark:bg-neutral-900"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1178,7 +1479,6 @@ export default function SuperAdminDashboardPage() {
                       type="datetime-local"
                       value={formExpiresAt}
                       onChange={(e) => setFormExpiresAt(e.target.value)}
-                      className="h-11 rounded-2xl text-xs bg-white dark:bg-neutral-900"
                     />
                   </div>
                 </div>
@@ -1231,27 +1531,38 @@ export default function SuperAdminDashboardPage() {
                         placeholder="Photographer Name *"
                         value={member.name}
                         onChange={(e) => handleUpdateTeamDraft(idx, 'name', e.target.value)}
-                        className="h-8 text-xs rounded-2xl bg-white dark:bg-neutral-950"
                       />
                       <Input
                         type="email"
                         placeholder="Email *"
                         value={member.email}
                         onChange={(e) => handleUpdateTeamDraft(idx, 'email', e.target.value)}
-                        className="h-8 text-xs rounded-2xl bg-white dark:bg-neutral-950"
                       />
-                      <Input
-                        type="password"
-                        placeholder="Password *"
-                        value={member.password}
-                        onChange={(e) => handleUpdateTeamDraft(idx, 'password', e.target.value)}
-                        className="h-8 text-xs rounded-2xl bg-white dark:bg-neutral-950"
-                      />
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="text"
+                          placeholder="Password *"
+                          value={member.password}
+                          onChange={(e) => handleUpdateTeamDraft(idx, 'password', e.target.value)}
+                          className="font-mono flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateTeamDraft(idx, 'password', generateStrongPassword())
+                          }
+                          className="h-9 px-2 rounded-[8px] border border-gray-200 dark:border-neutral-700 bg-gray-100/80 dark:bg-neutral-800/80 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          title="Generate password"
+                        >
+                          <Wand2 className="w-3 h-3" />
+                          <span>Gen</span>
+                        </button>
+                      </div>
                       <Select
                         value={member.specialty}
                         onValueChange={(v) => handleUpdateTeamDraft(idx, 'specialty', v)}
                       >
-                        <SelectTrigger className="h-8 text-xs rounded-2xl bg-white dark:bg-neutral-950">
+                        <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1355,13 +1666,12 @@ export default function SuperAdminDashboardPage() {
                     max={3650}
                     value={customDays}
                     onChange={(e) => setCustomDays(Math.max(1, Number(e.target.value) || 30))}
-                    className="h-11 rounded-2xl text-xs"
                   />
                   <Button
                     type="button"
                     disabled={savingSub}
                     onClick={() => handleSubscriptionAction(subUser._id, 'set_days', customDays)}
-                    className="h-11 rounded-2xl text-xs bg-[#111827] text-white dark:bg-white dark:text-[#111827]"
+                    className="h-9 rounded-[8px] text-xs bg-[#111827] text-white dark:bg-white dark:text-[#111827]"
                   >
                     Set {customDays}d
                   </Button>
@@ -1375,7 +1685,6 @@ export default function SuperAdminDashboardPage() {
                     type="datetime-local"
                     value={customDateTime}
                     onChange={(e) => setCustomDateTime(e.target.value)}
-                    className="h-11 rounded-2xl text-xs"
                   />
                   <Button
                     type="button"
@@ -1388,7 +1697,7 @@ export default function SuperAdminDashboardPage() {
                         new Date(customDateTime).toISOString()
                       )
                     }
-                    className="h-11 rounded-2xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+                    className="h-9 rounded-[8px] text-xs bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
                   >
                     Apply Date &amp; Time
                   </Button>
@@ -1430,12 +1739,56 @@ export default function SuperAdminDashboardPage() {
             <DialogDescription>{editUser?.email}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-3">
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-neutral-900 border border-gray-200/70 dark:border-neutral-800">
+              <Avatar className="w-11 h-11 border border-gray-200 dark:border-neutral-700 shrink-0">
+                <AvatarImage src={editAvatarUrl || ''} alt={editName} className="object-cover" />
+                <AvatarFallback className="text-xs font-bold bg-white dark:bg-neutral-800">
+                  {editName ? getInitials(editName) : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-gray-900 dark:text-white">Profile Photo</p>
+                <p className="text-[11px] text-gray-400 truncate">Displayed in Super Admin &amp; CRM Header</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {editAvatarUrl && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditAvatarUrl('')}
+                    className="h-8 text-xs text-red-500 rounded-xl"
+                  >
+                    Remove
+                  </Button>
+                )}
+                <label className="h-8 px-3 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-700">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const dataUrl = await readImageFileAsDataUrl(f);
+                        setEditAvatarUrl(dataUrl);
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Invalid image');
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="space-y-1.5">
               <Label>Name</Label>
               <Input
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="rounded-2xl"
                 required
               />
             </div>
@@ -1444,13 +1797,12 @@ export default function SuperAdminDashboardPage() {
               <Input
                 value={editStudioName}
                 onChange={(e) => setEditStudioName(e.target.value)}
-                className="rounded-2xl"
               />
             </div>
             <div className="space-y-1.5">
               <Label>Specialty</Label>
               <Select value={editSpecialty} onValueChange={setEditSpecialty}>
-                <SelectTrigger className="rounded-2xl">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1468,7 +1820,6 @@ export default function SuperAdminDashboardPage() {
                 <Input
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="rounded-2xl"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1476,19 +1827,58 @@ export default function SuperAdminDashboardPage() {
                 <Input
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
-                  className="rounded-2xl"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Reset Password (optional)</Label>
-              <Input
-                type="password"
-                placeholder="Leave blank to keep current"
-                value={editPassword}
-                onChange={(e) => setEditPassword(e.target.value)}
-                className="rounded-2xl"
-              />
+              <div className="flex items-center justify-between">
+                <Label>Reset Password (optional)</Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pw = generateStrongPassword();
+                    setEditPassword(pw);
+                    setShowEditPassword(true);
+                    toast.success('Generated new password');
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                >
+                  <Wand2 className="w-3 h-3" />
+                  <span>Generate</span>
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  type={showEditPassword ? 'text' : 'password'}
+                  placeholder="Leave blank to keep current"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  className="rounded-2xl pr-16 font-mono text-xs"
+                />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPassword((v) => !v)}
+                    className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                    title={showEditPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showEditPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                  {editPassword && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(editPassword);
+                        toast.success('Password copied');
+                      }}
+                      className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                      title="Copy password"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
             <DialogFooter className="pt-2">
               <Button
@@ -1595,6 +1985,102 @@ export default function SuperAdminDashboardPage() {
               Save Sections
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Super Admin Profile & SEO Image Modal */}
+      <Dialog open={profileModalOpen} onOpenChange={setProfileModalOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="w-5 h-5" />
+              Super Admin Profile &amp; SEO Photo
+            </DialogTitle>
+            <DialogDescription>
+              This photo is used as your Super Admin profile picture, default CRM avatar, and site SEO / OpenGraph preview image.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveAdminProfile} className="space-y-4">
+            <div className="flex flex-col items-center gap-3 p-4 rounded-2xl bg-gray-50 dark:bg-neutral-900 border border-gray-200/70 dark:border-neutral-800">
+              <div className="w-24 h-24 rounded-2xl bg-[#111827] dark:bg-white text-white dark:text-[#111827] flex items-center justify-center overflow-hidden border border-gray-200 dark:border-neutral-700 shadow-xs">
+                {profileAvatarDraft ? (
+                  <img
+                    src={profileAvatarDraft}
+                    alt="Profile & SEO preview"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <ShieldCheck className="w-10 h-10" />
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="h-8 px-3 rounded-xl bg-[#111827] text-white dark:bg-white dark:text-[#111827] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{profileAvatarDraft ? 'Change Photo' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const dataUrl = await readImageFileAsDataUrl(f);
+                        setProfileAvatarDraft(dataUrl);
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Invalid image');
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {profileAvatarDraft && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setProfileAvatarDraft('')}
+                    className="h-8 rounded-xl text-xs text-red-600"
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-400 text-center">
+                Served publicly at <code className="font-mono">/api/seo-image</code> for social previews &amp; favicon.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Super Admin Name</Label>
+              <Input
+                value={profileNameDraft}
+                onChange={(e) => setProfileNameDraft(e.target.value)}
+                required
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-2xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingProfile}
+                className="rounded-2xl bg-[#111827] text-white dark:bg-white dark:text-[#111827]"
+              >
+                {savingProfile ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                Save Photo &amp; Profile
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

@@ -18,8 +18,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 import { toast } from 'sonner';
-import { Status, Requirement, CalendarShootEvent } from '@/types';
+import { playNotificationSound } from '@/lib/sound';
+import { Status, CalendarShootEvent } from '@/types';
 import { ALL_DISTRICT_OPTIONS } from '@/lib/geoTracking';
 import {
   AlertCircle,
@@ -34,15 +36,12 @@ import {
   Loader2,
   Sparkles,
   IndianRupee,
-  Check,
   Package,
   Layers,
   Phone,
   Trash2,
-  Tag,
   MessageSquare,
   ChevronDown,
-  Search,
   Camera,
   Video,
   Film,
@@ -50,15 +49,22 @@ import {
   Users,
 } from 'lucide-react';
 
-const QUICK_REQUIREMENTS = [
-  'Wedding Photography',
-  'Candid Photography',
-  'Traditional Video',
-  'Cinematography Reel',
-  'Drone Coverage',
-  'Pre-Wedding Shoot',
-  'Luxury Wedding Album',
+const PROGRAM_SUGGESTIONS = [
+  'Wedding',
+  'Haldi',
+  'Engagement',
+  'Reception',
+  'Mehendi',
+  'Save the Date',
+  'Nikkah',
+  'Baptism',
+  'Birthday',
 ];
+
+interface EventDayEntry {
+  date: string;
+  program: string;
+}
 
 interface TeamMemberAvailability {
   _id: string;
@@ -104,7 +110,6 @@ interface FormErrors {
   name?: string;
   phone?: string;
   date?: string;
-  requirements?: string;
   general?: string;
 }
 
@@ -135,28 +140,7 @@ export function QuickAddClient({
   const [phone, setPhone] = useState('');
   const [district, setDistrict] = useState('');
   const [location, setLocation] = useState('');
-  const [dates, setDates] = useState<string[]>(['']);
-
-  // Requirements state: multi-selection dropdown with saved requirements
-  const [selectedRequirements, setSelectedRequirements] = useState<string[]>([]);
-  const [savedRequirements, setSavedRequirements] = useState<Requirement[]>([]);
-  const [reqSearch, setReqSearch] = useState('');
-  const [newCustomReq, setNewCustomReq] = useState('');
-  const [showReqDropdown, setShowReqDropdown] = useState(false);
-  const reqDropdownRef = useRef<HTMLDivElement>(null);
-
-  // Close requirements dropdown on click outside
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (reqDropdownRef.current && !reqDropdownRef.current.contains(e.target as Node)) {
-        setShowReqDropdown(false);
-      }
-    }
-    if (showReqDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [showReqDropdown]);
+  const [eventDays, setEventDays] = useState<EventDayEntry[]>([{ date: '', program: '' }]);
 
   // Pricing & Commercials
   const [workPrice, setWorkPrice] = useState('');
@@ -182,7 +166,6 @@ export function QuickAddClient({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formBodyRef = useRef<HTMLDivElement>(null);
   const dateSectionRef = useRef<HTMLDivElement>(null);
-  const requirementsSectionRef = useRef<HTMLDivElement>(null);
 
   // Crew Assignment state with tick options
   const [teamList, setTeamList] = useState<TeamMemberAvailability[]>([]);
@@ -194,19 +177,6 @@ export function QuickAddClient({
   const [crewRows, setCrewRows] = useState<
     Array<{ id: string; name: string; role: string; userId?: string; phone?: string; isAddingRole?: boolean }>
   >([{ id: '1', name: '', role: 'Lead Photographer' }]);
-  const [customQuickService, setCustomQuickService] = useState('');
-
-  // Manual add option for Quick-Tick Shoot Services
-  const handleManualAddQuickService = () => {
-    const val = customQuickService.trim();
-    if (!val) return;
-    if (!selectedRequirements.includes(val)) {
-      setSelectedRequirements((prev) => [...prev, val]);
-    }
-    handleAddRequirement(val);
-    setCustomQuickService('');
-    toast.success(`Added & selected "${val}"`);
-  };
 
   // Manual add option for Crew & Photographer Roles
   const handleManualAddCrewRole = () => {
@@ -249,7 +219,7 @@ export function QuickAddClient({
   // Fetch team roster & live conflict availability when modal opens or primary shoot date changes
   useEffect(() => {
     if (!open) return;
-    const targetDate = dates[0]?.trim();
+    const targetDate = eventDays[0]?.date?.trim();
     const url = targetDate ? `/api/team?date=${encodeURIComponent(targetDate)}` : '/api/team';
     fetch(url)
       .then((res) => res.json())
@@ -259,7 +229,7 @@ export function QuickAddClient({
         }
       })
       .catch(() => {});
-  }, [open, dates[0]]);
+  }, [open, eventDays[0]?.date]);
 
   const handleToggleCrewRole = (roleKey: string, roleName: string) => {
     setTickedCrewRoles((prev) => {
@@ -349,13 +319,6 @@ export function QuickAddClient({
           toast.error(err instanceof Error ? err.message : 'Failed to load statuses');
         });
 
-      fetch('/api/requirements')
-        .then((res) => res.json())
-        .then((data) => {
-          setSavedRequirements(data.data || []);
-        })
-        .catch(() => {});
-
       fetch('/api/calendar')
         .then((res) => res.json())
         .then((data) => {
@@ -368,77 +331,45 @@ export function QuickAddClient({
   }, [open, defaultStatusId]);
 
   const handleAddDate = () => {
-    setDates((prev) => {
-      const lastFilled = [...prev].reverse().find(Boolean);
+    setEventDays((prev) => {
+      const lastFilled = [...prev].reverse().find((item) => item.date.trim());
       if (lastFilled) {
         try {
-          const [y, m, d] = lastFilled.split('-').map(Number);
+          const [y, m, d] = lastFilled.date.split('-').map(Number);
           const nextDate = new Date(y, m - 1, d + 1);
           if (!isNaN(nextDate.getTime())) {
             const yyyy = nextDate.getFullYear();
             const mm = String(nextDate.getMonth() + 1).padStart(2, '0');
             const dd = String(nextDate.getDate()).padStart(2, '0');
-            return [...prev, `${yyyy}-${mm}-${dd}`];
+            return [...prev, { date: `${yyyy}-${mm}-${dd}`, program: '' }];
           }
         } catch {}
       }
-      return [...prev, ''];
+      return [...prev, { date: '', program: '' }];
     });
   };
 
   const handleDateChange = (index: number, val: string) => {
-    setDates((prev) => {
+    setEventDays((prev) => {
       const copy = [...prev];
-      copy[index] = val;
+      copy[index] = { ...copy[index], date: val };
+      return copy;
+    });
+  };
+
+  const handleProgramChange = (index: number, val: string) => {
+    setEventDays((prev) => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], program: val };
       return copy;
     });
   };
 
   const handleRemoveDate = (index: number) => {
-    setDates((prev) => {
-      if (prev.length <= 1) return [''];
+    setEventDays((prev) => {
+      if (prev.length <= 1) return [{ date: '', program: '' }];
       return prev.filter((_, i) => i !== index);
     });
-  };
-
-  const handleToggleRequirement = (reqName: string) => {
-    setSelectedRequirements((prev) => {
-      const next = prev.includes(reqName) ? prev.filter((r) => r !== reqName) : [...prev, reqName];
-      if (next.length > 0) setErrors((errs) => ({ ...errs, requirements: undefined }));
-      return next;
-    });
-  };
-
-  const handleAddRequirement = async (nameToAdd?: string) => {
-    const trimmed = (nameToAdd || reqSearch).trim();
-    if (!trimmed) return;
-
-    if (!selectedRequirements.includes(trimmed)) {
-      setSelectedRequirements((prev) => [...prev, trimmed]);
-      setErrors((errs) => ({ ...errs, requirements: undefined }));
-    }
-    setReqSearch('');
-
-    const alreadySaved = savedRequirements.some(
-      (r) => r.name.toLowerCase() === trimmed.toLowerCase()
-    );
-    if (!alreadySaved) {
-      try {
-        const res = await fetch('/api/requirements', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: trimmed }),
-        });
-        const data = await res.json();
-        if (res.ok && data.data) {
-          setSavedRequirements((prev) => [...prev, data.data]);
-        }
-      } catch {}
-    }
-  };
-
-  const handleRemoveRequirement = (reqName: string) => {
-    setSelectedRequirements((prev) => prev.filter((r) => r !== reqName));
   };
 
   const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -489,13 +420,14 @@ export function QuickAddClient({
       newErrors.phone = 'Phone / WhatsApp number is required';
     }
 
-    const validDates = dates.map((d) => d.trim()).filter(Boolean);
-    if (validDates.length === 0) {
-      newErrors.date = 'Shoot date is required';
-    }
-
-    if (selectedRequirements.length === 0) {
-      newErrors.requirements = 'Please select at least one shoot service';
+    const validEvents = eventDays
+      .map((entry) => ({
+        date: entry.date.trim(),
+        program: entry.program.trim(),
+      }))
+      .filter((entry) => Boolean(entry.date));
+    if (validEvents.length === 0) {
+      newErrors.date = 'Event / shoot date is required';
     }
 
     setErrors(newErrors);
@@ -508,9 +440,6 @@ export function QuickAddClient({
     } else if (newErrors.date) {
       dateSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       toast.error('Event/Shoot date is required');
-    } else if (newErrors.requirements) {
-      requirementsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      toast.error('Shoot service/requirement is required');
     }
     return Object.keys(newErrors).length === 0;
   };
@@ -522,7 +451,13 @@ export function QuickAddClient({
     setSubmitting(true);
     setErrors({});
 
-    const validDates = dates.map((d) => d.trim()).filter(Boolean);
+    const validEvents = eventDays
+      .map((entry) => ({
+        date: entry.date.trim(),
+        program: entry.program.trim(),
+      }))
+      .filter((entry) => Boolean(entry.date));
+    const validDates = validEvents.map((entry) => entry.date);
     const numericPrice = parseFloat(workPrice) || 0;
     const numericAdvance = parseFloat(advancePaid) || 0;
 
@@ -561,7 +496,7 @@ export function QuickAddClient({
           location: location.trim() || undefined,
           date: validDates[0] || undefined,
           dates: validDates,
-          requirements: selectedRequirements,
+          eventPrograms: validEvents,
           crew: crewToSave.length > 0 ? crewToSave : undefined,
           workPrice: numericPrice,
           advancePaid: numericAdvance,
@@ -575,6 +510,7 @@ export function QuickAddClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create client');
 
+      playNotificationSound('success');
       toast.success('Client added successfully', {
         icon: <CheckCircle2 className="w-4 h-4 text-[#111827]" />,
       });
@@ -584,17 +520,12 @@ export function QuickAddClient({
       setPhone('');
       setDistrict('');
       setLocation('');
-      setDates(['']);
-      setSelectedRequirements([]);
+      setEventDays([{ date: '', program: '' }]);
       setTickedCrewRoles({});
       setShowCrewSection(false);
       setShowOptionalDetails(false);
       setCrewRows([{ id: '1', name: '', role: 'Lead Photographer' }]);
       setCustomCrewRoleInput('');
-      setCustomQuickService('');
-      setReqSearch('');
-      setNewCustomReq('');
-      setShowReqDropdown(false);
       setWorkPrice('');
       setAdvancePaid('');
       setPackageDetails('');
@@ -623,16 +554,12 @@ export function QuickAddClient({
 
   const activeStatus = statuses.find((s) => s._id === statusId);
 
-  const filteredSavedReqs = savedRequirements.filter((r) =>
-    r.name.toLowerCase().includes(reqSearch.toLowerCase().trim())
-  );
-  const hasExactReqMatch = savedRequirements.some(
-    (r) => r.name.toLowerCase() === reqSearch.toLowerCase().trim()
-  );
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!w-full !max-w-3xl lg:!max-w-4xl !p-0 min-w-0 overflow-x-hidden rounded-2xl shadow-2xl border border-gray-100 bg-white">
+      <DialogContent
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="!w-full !max-w-3xl lg:!max-w-4xl !p-0 min-w-0 overflow-x-hidden rounded-2xl shadow-2xl border border-gray-100 bg-white"
+      >
         <form onSubmit={handleSubmit} noValidate className="flex flex-col w-full min-w-0">
           {/* Header */}
           <DialogHeader className="bg-white px-5 sm:px-7 py-4 border-b border-gray-100 flex flex-row items-center justify-between rounded-t-2xl">
@@ -641,7 +568,7 @@ export function QuickAddClient({
                 Add New Client
               </DialogTitle>
               <p className="text-xs text-gray-500 mt-0.5 truncate">
-                Fill in basic client info, shoot date &amp; services — everything else is optional
+                Fill in basic client info, event date &amp; program — everything else is optional
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 pr-8">
@@ -684,8 +611,9 @@ export function QuickAddClient({
             {/* Row 1: Name & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="clientName" className="text-xs font-semibold text-gray-700">
-                  Client Name <span className="text-red-500">*</span>
+                <Label htmlFor="clientName">
+                  <span>Client Name</span>
+                  <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   ref={nameInputRef}
@@ -696,16 +624,14 @@ export function QuickAddClient({
                     setName(e.target.value);
                     if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
                   }}
-                  className={`h-11 rounded-2xl text-sm ${
-                    errors.name ? 'border-red-400 focus-visible:ring-red-400' : ''
-                  }`}
+                  className={errors.name ? 'border-red-400 focus-visible:ring-red-400' : ''}
                   autoComplete="name"
                 />
                 {errors.name && <p className="text-[11px] text-red-500">{errors.name}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="clientPhone" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                <Label htmlFor="clientPhone" className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-gray-400" />
                   <span>Phone / WhatsApp</span>
                   <span className="text-red-500">*</span>
@@ -721,9 +647,7 @@ export function QuickAddClient({
                     setPhone(e.target.value);
                     if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
                   }}
-                  className={`h-11 rounded-2xl text-sm ${
-                    errors.phone ? 'border-red-400 focus-visible:ring-red-400' : ''
-                  }`}
+                  className={errors.phone ? 'border-red-400 focus-visible:ring-red-400' : ''}
                   autoComplete="tel"
                 />
                 {errors.phone && <p className="text-[11px] text-red-500">{errors.phone}</p>}
@@ -733,12 +657,12 @@ export function QuickAddClient({
             {/* Row 2: Client Status & Shoot Location */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                <Label className="flex items-center gap-1">
                   <Layers className="w-3 h-3 text-gray-400" />
                   <span>Lead Stage / Status</span>
                 </Label>
                 <Select value={statusId} onValueChange={setStatusId}>
-                  <SelectTrigger className="h-11 rounded-2xl text-sm bg-white">
+                  <SelectTrigger>
                     <SelectValue placeholder="Select status">
                       {activeStatus && (
                         <div className="flex items-center gap-2">
@@ -775,7 +699,7 @@ export function QuickAddClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="clientDistrict" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                <Label htmlFor="clientDistrict" className="flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-[#111827]" />
                   <span>City / District</span>
                 </Label>
@@ -784,7 +708,7 @@ export function QuickAddClient({
                     id="clientDistrict"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    className={`w-full h-11 text-xs sm:text-sm bg-white rounded-2xl border border-gray-200 pl-4 pr-10 appearance-none focus:outline-hidden focus:border-[#111827] transition-colors ${district ? 'text-gray-800' : 'text-slate-400/90'}`}
+                    className={`w-full h-9 text-xs font-medium bg-gray-100/80 dark:bg-neutral-800/80 rounded-[8px] border border-gray-200 dark:border-neutral-700 pl-3 pr-9 appearance-none focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500 transition-colors ${district ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}
                   >
                   <option value="">Select District (Kerala & India)...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -812,12 +736,12 @@ export function QuickAddClient({
               <span className="text-xs font-bold text-gray-900 uppercase tracking-wider">
                 2. Wedding / Shoot Details
               </span>
-              <span className="text-[11px] text-gray-400">Date &amp; services required</span>
+              <span className="text-[11px] text-gray-400">Event date &amp; program</span>
             </div>
 
             {/* Venue / Hall Name */}
             <div className="space-y-1.5">
-              <Label htmlFor="clientLocation" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+              <Label htmlFor="clientLocation" className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-gray-400" />
                 <span>Venue / Hall Name (Optional)</span>
               </Label>
@@ -826,357 +750,223 @@ export function QuickAddClient({
                 placeholder="e.g. Grand Hyatt, Kochi"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="h-11 rounded-2xl text-sm"
               />
             </div>
 
-            {/* Row 3: Event Date & Agreed Price */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Event Date(s) */}
-              <div className="space-y-1.5">
-                <div ref={dateSectionRef} className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1">
-                    <Calendar className="w-3 h-3 text-[#111827]" />
-                    <span>Event Date</span>
-                    <span className="text-red-500 font-bold">*</span>
-                  </Label>
-                  {dates.length <= 1 ? (
-                    <button
-                      type="button"
-                      onClick={handleAddDate}
-                      className="text-[11px] font-semibold text-[#111827] hover:underline"
-                    >
-                      + Multi-day shoot
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleAddDate}
-                      className="text-[11px] font-semibold text-[#111827] hover:underline flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add day</span>
-                    </button>
-                  )}
-                </div>
+            {/* Row 3: Event Date(s) & Program per day */}
+            <div className="space-y-2.5">
+              <datalist id="event-program-presets">
+                {PROGRAM_SUGGESTIONS.map((prog) => (
+                  <option key={prog} value={prog} />
+                ))}
+              </datalist>
 
-                {dates.length === 1 ? (
-                  <div className="space-y-1.5">
-                    <div className="relative">
-                      <Input
-                        type="date"
-                        required
-                        value={dates[0]}
-                        onChange={(e) => {
-                          handleDateChange(0, e.target.value);
+              <div ref={dateSectionRef} className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-[#111827]" />
+                  <span>Event Date &amp; Program</span>
+                  <span className="text-red-500 font-bold">*</span>
+                </Label>
+                {eventDays.length <= 1 ? (
+                  <button
+                    type="button"
+                    onClick={handleAddDate}
+                    className="text-[11px] font-semibold text-[#111827] hover:underline cursor-pointer"
+                  >
+                    + Multi-day shoot
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleAddDate}
+                    className="text-[11px] font-semibold text-[#111827] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add day</span>
+                  </button>
+                )}
+              </div>
+
+              {eventDays.length === 1 ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <DatePicker
+                        value={eventDays[0].date}
+                        onChange={(val) => {
+                          handleDateChange(0, val);
                           if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
                         }}
-                        className={`h-11 rounded-2xl text-xs sm:text-sm bg-white ${
+                        placeholder="Pick event date"
+                        className={
                           errors.date
                             ? 'border-red-500 ring-1 ring-red-500'
-                            : dates[0] && getConflictsForDate(dates[0]).length > 0
-                            ? 'border-amber-400 focus-visible:ring-amber-400'
+                            : eventDays[0].date && getConflictsForDate(eventDays[0].date).length > 0
+                            ? 'border-amber-400'
                             : ''
-                        }`}
+                        }
                       />
-                      {dates[0] && formatFriendlyDate(dates[0]) && (
-                        <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-[8px] inline-block mt-1">
-                          {formatFriendlyDate(dates[0])}
-                        </span>
+                      {errors.date && (
+                        <p className="text-[11px] font-medium text-red-500">{errors.date}</p>
                       )}
                     </div>
-                    {errors.date && (
-                      <p className="text-[11px] font-medium text-red-500">{errors.date}</p>
-                    )}
 
-                    {/* Real-time Availability Conflict Alert */}
-                    {dates[0] && getConflictsForDate(dates[0]).length > 0 && (
-                      <div className="p-2 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-950 text-xs animate-in fade-in slide-in-from-top-1 shadow-2xs">
-                        <div className="flex items-center gap-1.5 font-semibold text-amber-900">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                          <span>
-                            Availability Conflict: {getConflictsForDate(dates[0]).length} shoot{getConflictsForDate(dates[0]).length > 1 ? 's' : ''} already scheduled
-                          </span>
-                        </div>
-                        <div className="mt-1 space-y-1">
-                          {getConflictsForDate(dates[0]).map((c) => (
-                            <div
-                              key={c._id}
-                              className="flex items-center justify-between text-[11px] bg-white/80 px-2 py-0.5 rounded-2xl border border-amber-200/60"
+                    <div className="space-y-1.5">
+                      <Input
+                        list="event-program-presets"
+                        placeholder="Program that day (e.g. Wedding, Haldi)"
+                        value={eventDays[0].program}
+                        onChange={(e) => handleProgramChange(0, e.target.value)}
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {['Wedding', 'Haldi', 'Engagement', 'Reception', 'Save the Date', 'Nikkah'].map((prog) => {
+                          const isActive = eventDays[0].program.trim().toLowerCase() === prog.toLowerCase();
+                          return (
+                            <button
+                              key={prog}
+                              type="button"
+                              onClick={() => handleProgramChange(0, isActive ? '' : prog)}
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-[#111827] text-white border-[#111827]'
+                                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                              }`}
                             >
-                              <span className="font-medium text-gray-900 truncate">
-                                {c.name || 'Unnamed Client'}{c.location ? ` • ${c.location}` : ''}
-                              </span>
-                              {c.status && (
-                                <span
-                                  className="text-[10px] px-1.5 py-0.2 rounded font-semibold shrink-0"
-                                  style={{
-                                    backgroundColor: `${c.status.color}20`,
-                                    color: c.status.color,
-                                  }}
-                                >
-                                  {c.status.name}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                              {prog}
+                            </button>
+                          );
+                        })}
                       </div>
-                    )}
+                    </div>
                   </div>
-                ) : (
-                  <div className="space-y-2">
-                    {dates.map((d, index) => {
-                      const friendly = formatFriendlyDate(d);
-                      const dayConflicts = getConflictsForDate(d);
-                      return (
-                        <div key={index} className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] font-mono font-bold text-gray-400 w-11 shrink-0">
+
+                  {/* Real-time Availability Conflict Alert */}
+                  {eventDays[0].date && getConflictsForDate(eventDays[0].date).length > 0 && (
+                    <div className="p-2 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-950 text-xs animate-in fade-in slide-in-from-top-1 shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-amber-900">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>
+                          Availability Conflict: {getConflictsForDate(eventDays[0].date).length} shoot{getConflictsForDate(eventDays[0].date).length > 1 ? 's' : ''} already scheduled
+                        </span>
+                      </div>
+                      <div className="mt-1 space-y-1">
+                        {getConflictsForDate(eventDays[0].date).map((c) => (
+                          <div
+                            key={c._id}
+                            className="flex items-center justify-between text-[11px] bg-white/80 px-2 py-0.5 rounded-2xl border border-amber-200/60"
+                          >
+                            <span className="font-medium text-gray-900 truncate">
+                              {c.name || 'Unnamed Client'}{c.location ? ` • ${c.location}` : ''}
+                            </span>
+                            {c.status && (
+                              <span
+                                className="text-[10px] px-1.5 py-0.2 rounded font-semibold shrink-0"
+                                style={{
+                                  backgroundColor: `${c.status.color}20`,
+                                  color: c.status.color,
+                                }}
+                              >
+                                {c.status.name}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {eventDays.map((entry, index) => {
+                    const friendly = formatFriendlyDate(entry.date);
+                    const dayConflicts = getConflictsForDate(entry.date);
+                    return (
+                      <div
+                        key={index}
+                        className="p-3 rounded-2xl bg-gray-50/70 border border-gray-200/80 space-y-2"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+                            <span className="text-[11px] font-mono font-bold text-gray-500 w-12 shrink-0">
                               Day {index + 1}:
                             </span>
-                            <Input
-                              type="date"
-                              value={d}
-                              onChange={(e) => handleDateChange(index, e.target.value)}
-                              className={`h-9 text-xs sm:text-sm flex-1 bg-white ${
-                                d && dayConflicts.length > 0
-                                  ? 'border-amber-400 focus-visible:ring-amber-400'
-                                  : ''
-                              }`}
-                            />
                             {friendly && (
-                              <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0 hidden sm:inline">
+                              <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0 sm:hidden">
+                                {friendly}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                            <DatePicker
+                              value={entry.date}
+                              onChange={(val) => {
+                                handleDateChange(index, val);
+                                if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
+                              }}
+                              placeholder="Pick date"
+                              className={
+                                entry.date && dayConflicts.length > 0 ? 'border-amber-400' : ''
+                              }
+                            />
+                            <Input
+                              list="event-program-presets"
+                              placeholder="What program? (e.g. Haldi, Wedding)"
+                              value={entry.program}
+                              onChange={(e) => handleProgramChange(index, e.target.value)}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-end gap-1.5 shrink-0">
+                            {friendly && (
+                              <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded shrink-0 hidden sm:inline">
                                 {friendly}
                               </span>
                             )}
                             <button
                               type="button"
                               onClick={() => handleRemoveDate(index)}
-                              className="p-1 text-gray-400 hover:text-red-500 rounded transition-colors"
+                              className="p-1.5 text-gray-400 hover:text-red-500 rounded-xl hover:bg-white transition-colors cursor-pointer"
                               title="Remove day"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-
-                          {d && dayConflicts.length > 0 && (
-                            <div className="ml-12 p-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
-                              <span className="font-semibold text-amber-800">
-                                ⚠️ Overlap: {dayConflicts.length} shoot{dayConflicts.length > 1 ? 's' : ''} on this day ({dayConflicts.map((c) => c.name).join(', ')})
-                              </span>
-                            </div>
-                          )}
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
 
-              {/* Services Needed (Right next to Event Date) */}
-              <div className="space-y-1.5" ref={reqDropdownRef}>
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-500" />
-                    <span>Services Needed</span>
-                    <span className="text-red-500 font-bold">*</span>
-                  </Label>
-                  {selectedRequirements.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRequirements([])}
-                      className="text-[11px] font-medium text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                      Clear ({selectedRequirements.length})
-                    </button>
-                  )}
-                </div>
-
-                <div ref={requirementsSectionRef} className="relative">
-                  {/* Dropdown Trigger */}
-                  <button
-                    type="button"
-                    onClick={() => setShowReqDropdown((prev) => !prev)}
-                    className={`w-full h-11 px-4 rounded-2xl border text-xs sm:text-sm bg-white flex items-center justify-between transition-colors shadow-2xs ${
-                      errors.requirements
-                        ? 'border-red-500 ring-1 ring-red-500'
-                        : showReqDropdown
-                        ? 'border-[#111827] ring-1 ring-[#111827]'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <Tag className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                      {selectedRequirements.length === 0 ? (
-                        <span className="text-gray-400">Select shoot services...</span>
-                      ) : (
-                        <span className="font-medium text-gray-800 truncate">
-                          {selectedRequirements.length === 1
-                            ? selectedRequirements[0]
-                            : `${selectedRequirements.length} services selected`}
-                        </span>
-                      )}
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-150 ${
-                        showReqDropdown ? 'rotate-180 text-[#111827]' : ''
-                      }`}
-                    />
-                  </button>
-                  {errors.requirements && (
-                    <p className="text-[11px] font-medium text-red-500 mt-1">{errors.requirements}</p>
-                  )}
-
-                  {/* Dropdown Menu */}
-                  {showReqDropdown && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl border border-gray-100 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-                      {/* Search & Custom Add Input */}
-                      <div className="p-2 border-b border-gray-100 bg-gray-50/50">
-                        <div className="relative">
-                          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                          <Input
-                            placeholder="Search or type new..."
-                            value={reqSearch}
-                            onChange={(e) => setReqSearch(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                if (reqSearch.trim()) {
-                                  handleAddRequirement(reqSearch.trim());
-                                }
-                              }
-                            }}
-                            className="h-8 pl-8 text-xs bg-white rounded-2xl"
-                            autoFocus
-                          />
+                        <div className="flex flex-wrap items-center gap-1.5 sm:pl-14">
+                          {['Wedding', 'Haldi', 'Engagement', 'Reception', 'Mehendi', 'Save the Date'].map((prog) => {
+                            const isActive = entry.program.trim().toLowerCase() === prog.toLowerCase();
+                            return (
+                              <button
+                                key={prog}
+                                type="button"
+                                onClick={() => handleProgramChange(index, isActive ? '' : prog)}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
+                                  isActive
+                                    ? 'bg-[#111827] text-white border-[#111827]'
+                                    : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'
+                                }`}
+                              >
+                                {prog}
+                              </button>
+                            );
+                          })}
                         </div>
-                      </div>
 
-                      {/* Requirements List (Multi-Select) */}
-                      <div className="max-h-48 overflow-y-auto p-1 space-y-0.5 modal-scroll">
-                        {/* Option to create new if typed and no exact match */}
-                        {reqSearch.trim() && !hasExactReqMatch && (
-                          <button
-                            type="button"
-                            onClick={() => handleAddRequirement(reqSearch.trim())}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[#111827] hover:bg-gray-100 rounded-2xl transition-colors font-semibold text-left"
-                          >
-                            <Plus className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">Add & select &ldquo;{reqSearch.trim()}&rdquo;</span>
-                          </button>
-                        )}
-
-                        {filteredSavedReqs.length === 0 && !reqSearch.trim() && (
-                          <div className="py-3 text-center text-xs text-gray-400">
-                            No saved requirements found
+                        {entry.date && dayConflicts.length > 0 && (
+                          <div className="sm:ml-14 p-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                            <span className="font-semibold text-amber-800">
+                              ⚠️ Overlap: {dayConflicts.length} shoot{dayConflicts.length > 1 ? 's' : ''} on this day ({dayConflicts.map((c) => c.name).join(', ')})
+                            </span>
                           </div>
                         )}
-
-                        {filteredSavedReqs.map((req) => {
-                          const isSelected = selectedRequirements.includes(req.name);
-                          return (
-                            <button
-                              key={req._id}
-                              type="button"
-                              onClick={() => handleToggleRequirement(req.name)}
-                              className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-2xl transition-colors text-left ${
-                                isSelected
-                                  ? 'bg-gray-100 text-gray-900 font-semibold'
-                                  : 'text-gray-700 hover:bg-gray-50'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 truncate">
-                                <div
-                                  className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
-                                    isSelected
-                                      ? 'bg-[#111827] border-[#111827] text-white'
-                                      : 'border-gray-300 bg-white'
-                                  }`}
-                                >
-                                  {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
-                                </div>
-                                <span className="truncate">{req.name}</span>
-                              </div>
-                            </button>
-                          );
-                        })}
                       </div>
-
-                      {/* Add New Requirement Option Section */}
-                      <div className="p-2 border-t border-gray-100 bg-gray-50/80">
-                        <div className="flex items-center gap-1.5">
-                          <Input
-                            placeholder="Add new requirement option..."
-                            value={newCustomReq}
-                            onChange={(e) => setNewCustomReq(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                if (newCustomReq.trim()) {
-                                  handleAddRequirement(newCustomReq.trim());
-                                  setNewCustomReq('');
-                                }
-                              }
-                            }}
-                            className="h-8 text-xs bg-white rounded-2xl flex-1"
-                          />
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={!newCustomReq.trim()}
-                            onClick={() => {
-                              if (newCustomReq.trim()) {
-                                handleAddRequirement(newCustomReq.trim());
-                                setNewCustomReq('');
-                              }
-                            }}
-                            className="h-8 px-2.5 text-xs bg-[var(--primary)] hover:opacity-90 text-white shrink-0 font-medium disabled:opacity-50"
-                          >
-                            <Plus className="w-3.5 h-3.5 mr-0.5" />
-                            Add
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Dropdown Footer */}
-                      <div className="px-3 py-1.5 bg-white border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
-                        <span>{selectedRequirements.length} selected</span>
-                        <button
-                          type="button"
-                          onClick={() => setShowReqDropdown(false)}
-                          className="font-semibold text-[#111827] hover:underline"
-                        >
-                          Done
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })}
                 </div>
-              </div>
+              )}
             </div>
-
-            {/* Selected Requirements Pills */}
-            {selectedRequirements.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {selectedRequirements.map((req) => (
-                  <span
-                    key={req}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-2xl text-xs font-medium bg-gray-100 text-gray-900 border border-gray-200 animate-in fade-in"
-                  >
-                    <Check className="w-3 h-3 text-[#111827]" />
-                    <span>{req}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveRequirement(req)}
-                      className="text-gray-400 hover:text-red-500 rounded p-0.5 ml-0.5"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
 
             {/* Collapsible Optional Details: Pricing, Crew & Notes */}
             <div className="pt-2 border-t border-gray-100">
@@ -1205,7 +995,7 @@ export function QuickAddClient({
               <div className="space-y-5 pt-1 animate-in fade-in slide-in-from-top-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="clientWorkPrice" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                    <Label htmlFor="clientWorkPrice" className="flex items-center gap-1">
                       <IndianRupee className="w-3 h-3 text-gray-400" />
                       <span>Total Package Price (₹)</span>
                     </Label>
@@ -1215,12 +1005,12 @@ export function QuickAddClient({
                       placeholder="e.g. 150000"
                       value={workPrice}
                       onChange={(e) => setWorkPrice(e.target.value)}
-                      className="h-11 rounded-2xl text-sm font-mono"
+                      className="font-mono"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="clientAdvancePaid" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                    <Label htmlFor="clientAdvancePaid" className="flex items-center gap-1">
                       <IndianRupee className="w-3 h-3 text-gray-400" />
                       <span>Advance Paid (₹)</span>
                     </Label>
@@ -1230,7 +1020,7 @@ export function QuickAddClient({
                       placeholder="e.g. 25000"
                       value={advancePaid}
                       onChange={(e) => setAdvancePaid(e.target.value)}
-                      className="h-11 rounded-2xl text-sm font-mono"
+                      className="font-mono"
                     />
                   </div>
                 </div>
@@ -1291,7 +1081,6 @@ export function QuickAddClient({
                                 prev.map((r, i) => (i === idx ? { ...r, name: val } : r))
                               );
                             }}
-                            className="h-11 rounded-2xl text-xs sm:text-sm bg-white"
                           />
 
                           <div className="relative">
@@ -1313,7 +1102,7 @@ export function QuickAddClient({
                                   );
                                 }
                               }}
-                              className="w-full h-11 text-xs sm:text-sm bg-white rounded-2xl border border-gray-200 pl-4 pr-10 appearance-none text-gray-800 focus:outline-hidden focus:border-[#111827]"
+                              className="w-full h-9 text-xs font-medium bg-gray-100/80 dark:bg-neutral-800/80 rounded-[8px] border border-gray-200 dark:border-neutral-700 pl-3 pr-9 appearance-none text-gray-900 dark:text-white focus:outline-none focus:bg-gray-50 dark:focus:bg-neutral-800 focus:border-gray-400 dark:focus:border-neutral-500"
                             >
                               {crewRoleOptions.map((opt) => (
                                 <option key={opt.id} value={opt.role}>
@@ -1368,7 +1157,7 @@ export function QuickAddClient({
                                   setCustomCrewRoleInput('');
                                 }
                               }}
-                              className="h-11 rounded-2xl text-xs sm:text-sm bg-white flex-1"
+                              className="flex-1"
                               autoFocus
                             />
                             <Button
@@ -1394,7 +1183,7 @@ export function QuickAddClient({
                                 );
                                 setCustomCrewRoleInput('');
                               }}
-                              className="h-11 px-4 rounded-2xl text-xs font-semibold shrink-0"
+                              className="h-9 px-3 rounded-[8px] text-xs font-semibold shrink-0"
                             >
                               Add Role
                             </Button>
@@ -1435,7 +1224,7 @@ export function QuickAddClient({
 
             {/* Separate Field 1: Discussion Notes */}
             <div className="pt-3 border-t border-gray-100 space-y-1.5">
-              <Label htmlFor="clientNotes" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+              <Label htmlFor="clientNotes" className="flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5 text-gray-500" />
                 <span>Notes & Discussion Points</span>
               </Label>
@@ -1445,14 +1234,14 @@ export function QuickAddClient({
                 rows={2}
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
-                className="text-xs sm:text-sm font-sans bg-white resize-none"
+                className="font-sans resize-none"
               />
             </div>
 
             {/* Separate Field 2: Package Scope & Inclusions (with PDF Upload) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="clientPackageDetails" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                <Label htmlFor="clientPackageDetails" className="flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-blue-600" />
                   <span>Package Scope & Deliverables</span>
                 </Label>
@@ -1508,7 +1297,7 @@ export function QuickAddClient({
                 rows={2}
                 value={packageDetails}
                 onChange={(e) => setPackageDetails(e.target.value)}
-                className="text-xs sm:text-sm font-sans bg-white border-blue-200 resize-none"
+                className="font-sans resize-none"
               />
             </div>
               </div>

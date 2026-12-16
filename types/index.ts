@@ -12,6 +12,7 @@ export interface User {
   email: string;
   role: 'superadmin' | 'admin' | 'staff';
   isActive: boolean;
+  avatarUrl?: string;
   studioName?: string;
   specialty?: string;
   phone?: string;
@@ -73,6 +74,11 @@ export interface CrewAssignment {
   payout?: number;
 }
 
+export interface EventProgramItem {
+  date: string;
+  program?: string;
+}
+
 export interface Client {
   _id: string;
   clientId: string;
@@ -83,6 +89,7 @@ export interface Client {
   avatarUrl?: string;
   date?: string;
   dates?: string[];
+  eventPrograms?: EventProgramItem[];
   district?: string;
   location?: string;
   requirements?: string[];
@@ -96,6 +103,7 @@ export interface Client {
   followUpDate?: string;
   followUpTime?: string;
   followUpReason?: string;
+  notepadContent?: string;
   movedToSettled?: boolean;
   notes: Note[];
   status: Status | string;
@@ -122,6 +130,7 @@ export interface CalendarShootEvent {
   phone?: string;
   date: string;
   dates: string[];
+  eventPrograms?: EventProgramItem[];
   location?: string;
   requirements?: string[];
   workPrice?: number;
