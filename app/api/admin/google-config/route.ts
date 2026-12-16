@@ -3,6 +3,8 @@ import { requireSuperAdmin } from '@/lib/apiMiddleware';
 import { connectDB } from '@/lib/db';
 import PlatformConfig from '@/models/PlatformConfig';
 import { getGoogleOAuthConfig } from '@/lib/googleCalendar';
+import { encryptSecret } from '@/lib/crypto';
+import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
 
 export async function GET(request: NextRequest) {
@@ -25,6 +27,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const rate = checkRateLimit(request, {
+    windowMs: 5 * 60 * 1000,
+    max: 10,
+    keyPrefix: 'admin-gcal-config',
+  });
+  if (!rate.allowed && rate.response) return rate.response;
+
   const { error, user } = await requireSuperAdmin(request);
   if (error) return error;
 
@@ -40,8 +49,13 @@ export async function PUT(request: NextRequest) {
     }
 
     const existing = await PlatformConfig.findOne({ key: 'default' });
-    const finalSecret = clientSecret || existing?.googleClientSecret || '';
-    if (!finalSecret) {
+    const finalEncryptedSecret = clientSecret
+      ? encryptSecret(clientSecret)
+      : existing?.googleClientSecret
+      ? encryptSecret(existing.googleClientSecret)
+      : '';
+
+    if (!finalEncryptedSecret) {
       return NextResponse.json({ error: 'Google Client Secret is required' }, { status: 400 });
     }
 
@@ -50,7 +64,7 @@ export async function PUT(request: NextRequest) {
       {
         key: 'default',
         googleClientId: clientId,
-        googleClientSecret: finalSecret,
+        googleClientSecret: finalEncryptedSecret,
         googleRedirectUri: redirectUri || existing?.googleRedirectUri || '',
         updatedBy: user?.userId,
       },
@@ -60,7 +74,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       success: true,
       configured: true,
-      message: 'Google OAuth credentials saved. All studio users can now connect with 1 click.',
+      message: 'Encrypted Google OAuth credentials saved securely.',
     });
   } catch (err: unknown) {
     return handleApiError(err, 'Failed to save Google Calendar config');

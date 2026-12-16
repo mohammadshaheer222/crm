@@ -3,9 +3,18 @@ import { requireAuth } from '@/lib/apiMiddleware';
 import { connectDB } from '@/lib/db';
 import GoogleIntegration from '@/models/GoogleIntegration';
 import { syncAllBookedClientsForIntegration } from '@/lib/googleCalendar';
+import { checkRateLimit } from '@/lib/rateLimit';
 import { handleApiError } from '@/lib/apiError';
 
 export async function POST(request: NextRequest) {
+  const rate = checkRateLimit(request, {
+    windowMs: 5 * 60 * 1000,
+    max: 5,
+    keyPrefix: 'gcal-sync-all',
+    message: 'Please wait a few minutes before running another full sync.',
+  });
+  if (!rate.allowed && rate.response) return rate.response;
+
   const { error, user } = await requireAuth(request);
   if (error) return error;
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

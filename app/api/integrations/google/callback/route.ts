@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import GoogleIntegration from '@/models/GoogleIntegration';
+import { decryptSecret, encryptSecret } from '@/lib/crypto';
+import { verifyToken } from '@/lib/auth';
 import {
   exchangeCodeForTokens,
   fetchGoogleUserEmail,
   getGoogleOAuthConfig,
   syncAllBookedClientsForIntegration,
   verifyGoogleStateToken,
+  verifyGoogleTxToken,
 } from '@/lib/googleCalendar';
 
 export async function GET(request: NextRequest) {
@@ -15,26 +18,45 @@ export async function GET(request: NextRequest) {
   const code = url.searchParams.get('code');
   const stateParam = url.searchParams.get('state');
   const oauthError = url.searchParams.get('error');
+  const txCookie = request.cookies.get('gcal-oauth-tx')?.value || '';
 
-  const stateData = stateParam ? await verifyGoogleStateToken(stateParam) : null;
+  const [stateData, txData] = await Promise.all([
+    stateParam ? verifyGoogleStateToken(stateParam) : Promise.resolve(null),
+    txCookie ? verifyGoogleTxToken(txCookie) : Promise.resolve(null),
+  ]);
+
   const returnTo = stateData?.returnTo || '/calendar';
-  const redirectTarget = new URL(returnTo, origin);
+  const redirectWithCleanup = (status: string) => {
+    const target = new URL(returnTo, origin);
+    target.searchParams.set('gcal', status);
+    const res = NextResponse.redirect(target.toString());
+    res.cookies.delete('gcal-oauth-tx');
+    return res;
+  };
 
   if (oauthError) {
-    redirectTarget.searchParams.set('gcal', 'cancelled');
-    return NextResponse.redirect(redirectTarget.toString());
+    return redirectWithCleanup('cancelled');
   }
 
-  if (!code || !stateData) {
-    redirectTarget.searchParams.set('gcal', 'error');
-    return NextResponse.redirect(redirectTarget.toString());
+  // Verify CSRF nonce binding between OAuth state and HTTP-only browser cookie
+  if (!code || !stateData || !txData || stateData.nonce !== txData.nonce) {
+    return redirectWithCleanup('error');
+  }
+
+  // Bind callback to currently authenticated session user if present
+  const authCookie = request.cookies.get('auth-token')?.value;
+  if (!authCookie) {
+    return redirectWithCleanup('error');
+  }
+  const activeUser = await verifyToken(authCookie);
+  if (!activeUser || activeUser.userId !== stateData.userId) {
+    return redirectWithCleanup('error');
   }
 
   try {
     const cfg = await getGoogleOAuthConfig(origin);
     if (!cfg.configured) {
-      redirectTarget.searchParams.set('gcal', 'unconfigured');
-      return NextResponse.redirect(redirectTarget.toString());
+      return redirectWithCleanup('unconfigured');
     }
 
     const tokens = await exchangeCodeForTokens({
@@ -42,17 +64,18 @@ export async function GET(request: NextRequest) {
       clientId: cfg.clientId,
       clientSecret: cfg.clientSecret,
       redirectUri: cfg.redirectUri,
+      codeVerifier: txData.codeVerifier,
     });
 
     const email = (await fetchGoogleUserEmail(tokens.accessToken)) || 'Google User';
 
     await connectDB();
     const existing = await GoogleIntegration.findOne({ userId: stateData.userId });
+    const existingPlainRefresh = decryptSecret(existing?.refreshToken);
 
-    const refreshToken = tokens.refreshToken || existing?.refreshToken || '';
-    if (!refreshToken) {
-      redirectTarget.searchParams.set('gcal', 'error');
-      return NextResponse.redirect(redirectTarget.toString());
+    const plainRefreshToken = tokens.refreshToken || existingPlainRefresh;
+    if (!plainRefreshToken) {
+      return redirectWithCleanup('error');
     }
 
     const integration = await GoogleIntegration.findOneAndUpdate(
@@ -63,8 +86,8 @@ export async function GET(request: NextRequest) {
         googleEmail: email,
         calendarId: existing?.calendarId || 'primary',
         calendarName: existing?.calendarName || 'Primary Calendar',
-        accessToken: tokens.accessToken,
-        refreshToken,
+        accessToken: encryptSecret(tokens.accessToken),
+        refreshToken: encryptSecret(plainRefreshToken),
         tokenExpiry: new Date(Date.now() + tokens.expiresIn * 1000),
         syncEnabled: true,
         syncScope: existing?.syncScope || 'studio',
@@ -73,18 +96,15 @@ export async function GET(request: NextRequest) {
       { upsert: true, new: true }
     );
 
-    // Sync existing Booked leads immediately in real time on connect
     if (integration) {
       await syncAllBookedClientsForIntegration(integration).catch((err) => {
         console.error('Initial Google Calendar sync failed:', err);
       });
     }
 
-    redirectTarget.searchParams.set('gcal', 'connected');
-    return NextResponse.redirect(redirectTarget.toString());
+    return redirectWithCleanup('connected');
   } catch (err) {
     console.error('Google Calendar OAuth callback error:', err);
-    redirectTarget.searchParams.set('gcal', 'error');
-    return NextResponse.redirect(redirectTarget.toString());
+    return redirectWithCleanup('error');
   }
 }

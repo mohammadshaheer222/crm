@@ -178,6 +178,16 @@ export default function LoginPage() {
         >
           <LoginForm />
         </Suspense>
+
+        <div className="mt-6 flex items-center justify-center gap-3 text-[11px] text-gray-400 font-medium">
+          <Link href="/privacy" className="hover:text-gray-700 hover:underline">
+            Privacy Policy
+          </Link>
+          <span>•</span>
+          <Link href="/terms" className="hover:text-gray-700 hover:underline">
+            Terms of Service
+          </Link>
+        </div>
       </div>
     </div>
   );

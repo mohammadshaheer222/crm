@@ -4,9 +4,11 @@ import Client, { IClient, IEventProgram, IEventProgramGoogleSync } from '@/model
 import Status from '@/models/Status';
 import GoogleIntegration, { IGoogleIntegration } from '@/models/GoogleIntegration';
 import PlatformConfig from '@/models/PlatformConfig';
+import { decryptSecret, encryptSecret } from '@/lib/crypto';
 
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
+const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
 const GOOGLE_USERINFO_ENDPOINT = 'https://www.googleapis.com/oauth2/v2/userinfo';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 
@@ -48,7 +50,7 @@ export async function getGoogleOAuthConfig(requestOrigin?: string): Promise<Goog
   await connectDB();
   const dbCfg = await PlatformConfig.findOne({ key: 'default' }).lean();
   const dbClientId = dbCfg?.googleClientId?.trim() || '';
-  const dbClientSecret = dbCfg?.googleClientSecret?.trim() || '';
+  const dbClientSecret = decryptSecret(dbCfg?.googleClientSecret?.trim() || '');
   const dbRedirect = dbCfg?.googleRedirectUri?.trim() || '';
 
   if (dbClientId && dbClientSecret) {
@@ -75,6 +77,12 @@ export interface GoogleStatePayload {
   userId: string;
   tenantId: string;
   returnTo: string;
+  nonce: string;
+}
+
+export interface GoogleTxPayload {
+  nonce: string;
+  codeVerifier: string;
 }
 
 export async function signGoogleStateToken(payload: GoogleStatePayload): Promise<string> {
@@ -82,21 +90,49 @@ export async function signGoogleStateToken(payload: GoogleStatePayload): Promise
     userId: payload.userId,
     tenantId: payload.tenantId,
     returnTo: payload.returnTo,
+    nonce: payload.nonce,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('15m')
+    .setExpirationTime('10m')
     .sign(getStateSecret());
 }
 
 export async function verifyGoogleStateToken(token: string): Promise<GoogleStatePayload | null> {
   try {
     const { payload } = await jwtVerify(token, getStateSecret());
-    if (!payload.userId || !payload.tenantId) return null;
+    if (!payload.userId || !payload.tenantId || !payload.nonce) return null;
+    const rawReturn = typeof payload.returnTo === 'string' ? payload.returnTo : '/calendar';
+    const safeReturn = rawReturn.startsWith('/') && !rawReturn.startsWith('//') ? rawReturn : '/calendar';
     return {
       userId: String(payload.userId),
       tenantId: String(payload.tenantId),
-      returnTo: typeof payload.returnTo === 'string' ? payload.returnTo : '/calendar',
+      returnTo: safeReturn,
+      nonce: String(payload.nonce),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function signGoogleTxToken(payload: GoogleTxPayload): Promise<string> {
+  return await new SignJWT({
+    nonce: payload.nonce,
+    codeVerifier: payload.codeVerifier,
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('10m')
+    .sign(getStateSecret());
+}
+
+export async function verifyGoogleTxToken(token: string): Promise<GoogleTxPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, getStateSecret());
+    if (!payload.nonce || !payload.codeVerifier) return null;
+    return {
+      nonce: String(payload.nonce),
+      codeVerifier: String(payload.codeVerifier),
     };
   } catch {
     return null;
@@ -107,6 +143,7 @@ export function getGoogleAuthUrl(params: {
   clientId: string;
   redirectUri: string;
   state: string;
+  codeChallenge: string;
 }): string {
   const qs = new URLSearchParams({
     client_id: params.clientId,
@@ -117,6 +154,8 @@ export function getGoogleAuthUrl(params: {
     prompt: 'consent',
     include_granted_scopes: 'true',
     state: params.state,
+    code_challenge: params.codeChallenge,
+    code_challenge_method: 'S256',
   });
   return `${GOOGLE_AUTH_ENDPOINT}?${qs.toString()}`;
 }
@@ -126,17 +165,23 @@ export async function exchangeCodeForTokens(params: {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
+  codeVerifier?: string;
 }) {
+  const bodyParams: Record<string, string> = {
+    code: params.code,
+    client_id: params.clientId,
+    client_secret: params.clientSecret,
+    redirect_uri: params.redirectUri,
+    grant_type: 'authorization_code',
+  };
+  if (params.codeVerifier) {
+    bodyParams.code_verifier = params.codeVerifier;
+  }
+
   const res = await fetch(GOOGLE_TOKEN_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code: params.code,
-      client_id: params.clientId,
-      client_secret: params.clientSecret,
-      redirect_uri: params.redirectUri,
-      grant_type: 'authorization_code',
-    }).toString(),
+    body: new URLSearchParams(bodyParams).toString(),
   });
 
   const data = await res.json();
@@ -162,13 +207,16 @@ export async function fetchGoogleUserEmail(accessToken: string): Promise<string>
 export async function getValidAccessToken(
   integration: IGoogleIntegration
 ): Promise<string | null> {
+  const plainAccess = decryptSecret(integration.accessToken);
+  const plainRefresh = decryptSecret(integration.refreshToken);
+
   const now = Date.now();
   const expiryMs = integration.tokenExpiry ? new Date(integration.tokenExpiry).getTime() : 0;
-  if (integration.accessToken && expiryMs - now > 60_000) {
-    return integration.accessToken;
+  if (plainAccess && expiryMs - now > 60_000) {
+    return plainAccess;
   }
 
-  if (!integration.refreshToken) {
+  if (!plainRefresh) {
     return null;
   }
 
@@ -181,23 +229,37 @@ export async function getValidAccessToken(
     body: new URLSearchParams({
       client_id: cfg.clientId,
       client_secret: cfg.clientSecret,
-      refresh_token: integration.refreshToken,
+      refresh_token: plainRefresh,
       grant_type: 'refresh_token',
     }).toString(),
   });
 
   const data = await res.json();
   if (!res.ok || !data.access_token) {
-    integration.lastError = data.error_description || data.error || 'Token refresh failed';
+    integration.lastError = String(data.error_description || data.error || 'Token refresh failed').slice(0, 120);
     await integration.save().catch(() => {});
     return null;
   }
 
-  integration.accessToken = String(data.access_token);
+  const newPlainAccess = String(data.access_token);
+  integration.accessToken = encryptSecret(newPlainAccess);
+  integration.refreshToken = encryptSecret(plainRefresh);
   integration.tokenExpiry = new Date(Date.now() + (Number(data.expires_in) || 3600) * 1000);
   integration.lastError = '';
   await integration.save().catch(() => {});
-  return integration.accessToken;
+  return newPlainAccess;
+}
+
+export async function revokeGoogleIntegrationTokens(integration: IGoogleIntegration): Promise<void> {
+  const tokenToRevoke =
+    decryptSecret(integration.refreshToken) || decryptSecret(integration.accessToken);
+  if (!tokenToRevoke) return;
+
+  await fetch(GOOGLE_REVOKE_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ token: tokenToRevoke }).toString(),
+  }).catch(() => {});
 }
 
 export interface GoogleCalendarListItem {
